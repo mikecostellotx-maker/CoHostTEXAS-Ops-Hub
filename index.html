@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoHostTEXAS — Ops Hub</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ffffff; --bg2: #f6f5f2; --bg3: #eeedea;
+  --text: #181816; --text2: #65635e; --text3: #9b9893;
+  --border: rgba(0,0,0,0.09); --border2: rgba(0,0,0,0.16);
+  --green: #1D9E75; --green-bg: #e1f5ee; --green-text: #085041;
+  --amber: #EF9F27; --amber-bg: #faeeda; --amber-text: #633806;
+  --red: #E24B4A; --red-bg: #fcebeb; --red-text: #791F1F;
+  --blue: #1a6fc4; --blue-bg: #e6f1fb; --blue-text: #0c447c;
+  --purple-bg: #eeedfe; --purple-text: #3c3489;
+  --r: 8px; --rl: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18181a; --bg2: #222224; --bg3: #2a2a2c;
+    --text: #f0eeea; --text2: #a8a5a0; --text3: #68655f;
+    --border: rgba(255,255,255,0.09); --border2: rgba(255,255,255,0.16);
+    --green-bg: #0a2e22; --green-text: #5dcaa5;
+    --amber-bg: #2c1e06; --amber-text: #f5c775;
+    --red-bg: #2c0e0e; --red-text: #f09090;
+    --blue-bg: #061828; --blue-text: #80b4eb;
+    --purple-bg: #12102c; --purple-text: #aeaae8;
+  }
+}
+
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; font-size: 14px; overflow-x: hidden; }
+
+/* ─── TOPBAR ─────────────────────────────────────────────── */
+.topbar {
+  background: var(--bg); border-bottom: 0.5px solid var(--border);
+  padding: 0 20px; display: flex; align-items: center; gap: 16px;
+  position: sticky; top: 0; z-index: 100; height: 52px;
+}
+.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+.brand-name { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.brand-sub { font-size: 11px; color: var(--text3); }
+@media (prefers-color-scheme: dark) { .brand img { filter: invert(1) brightness(0.85); } }
+
+/* ─── TAB NAV ────────────────────────────────────────────── */
+.tab-nav { display: flex; align-items: center; gap: 1px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 14px; height: 52px; font-size: 12px; font-weight: 500;
+  color: var(--text2); cursor: pointer; border: none; background: none;
+  border-bottom: 2px solid transparent; white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s; position: relative;
+  flex-shrink: 0;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--green); }
+.tab-badge {
+  min-width: 16px; height: 16px; border-radius: 8px;
+  background: var(--red); color: white; font-size: 9px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; padding: 0 4px;
+}
+.tab-badge.amber { background: var(--amber); }
+.tab-badge.green { background: var(--green); }
+
+/* topbar right */
+.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.live-pill { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); background: var(--bg2); border: 0.5px solid var(--border); border-radius: 20px; padding: 3px 9px; }
+.live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.refresh-ctl { display: flex; align-items: center; gap: 4px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r); padding: 3px 4px 3px 8px; }
+.refresh-ctl span { font-size: 11px; color: var(--text2); min-width: 48px; }
+.refresh-ctl select { font-size: 11px; border: none; background: transparent; color: var(--text2); cursor: pointer; outline: none; }
+.btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-size: 11px; cursor: pointer; transition: background .15s; white-space: nowrap; }
+.btn:hover { background: var(--bg2); }
+.btn-sm { padding: 3px 8px; font-size: 11px; }
+.btn-primary { background: var(--green); color: white; border-color: var(--green); }
+.btn-primary:hover { background: #17845f; }
+
+/* ─── CONTENT AREA ───────────────────────────────────────── */
+.tab-content { display: none; padding: 16px 20px; max-width: 1600px; margin: 0 auto; }
+.tab-content.active { display: block; }
+
+/* ─── SHARED PANEL ───────────────────────────────────────── */
+.panel { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; }
+.panel-hd { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 8px; border-bottom: 0.5px solid var(--border); background: var(--bg2); }
+.panel-title { font-size: 10px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .09em; }
+.reload-btn { font-size: 11px; color: var(--text3); cursor: pointer; padding: 2px 5px; border-radius: 4px; }
+.reload-btn:hover { color: var(--text); background: var(--bg3); }
+
+/* ─── STATS CARDS ────────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-card { background: var(--bg); border-radius: var(--r); padding: 12px 14px; border: 0.5px solid var(--border); cursor: default; }
+.stat-card.clickable { cursor: pointer; }
+.stat-card.clickable:hover { border-color: var(--border2); }
+.stat-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 700; }
+.stat-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.stat-alert { color: var(--red); }
+.stat-warn  { color: var(--amber); }
+.stat-good  { color: var(--green); }
+
+/* ─── ALERT BANNER ───────────────────────────────────────── */
+.alert-banner { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--r); margin-bottom: 10px; font-size: 12px; line-height: 1.5; }
+.alert-banner.red   { background: var(--red-bg);   color: var(--red-text);   border: 0.5px solid rgba(226,75,74,.2); }
+.alert-banner.amber { background: var(--amber-bg); color: var(--amber-text); border: 0.5px solid rgba(239,159,39,.2); }
+.alert-banner.green { background: var(--green-bg); color: var(--green-text); border: 0.5px solid rgba(29,158,117,.2); }
+.alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.alert-dismiss { margin-left: auto; font-size: 16px; cursor: pointer; opacity: .5; flex-shrink: 0; }
+.alert-dismiss:hover { opacity: 1; }
+
+/* ─── GRID LAYOUTS ───────────────────────────────────────── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g-left { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; }
+
+/* ─── FEED ───────────────────────────────────────────────── */
+.feed { overflow-y: auto; }
+.feed-item { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 0.5px solid var(--border); cursor: default; transition: background .1s; }
+.feed-item:hover { background: var(--bg2); }
+.feed-item:last-child { border-bottom: none; }
+.feed-item.is-unread { background: var(--blue-bg); }
+.feed-item.is-unread:hover { filter: brightness(0.97); }
+.av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px; position: relative; }
+.av-blue   { background: var(--blue-bg);   color: var(--blue-text); }
+.av-green  { background: var(--green-bg);  color: var(--green-text); }
+.av-amber  { background: var(--amber-bg);  color: var(--amber-text); }
+.av-red    { background: var(--red-bg);    color: var(--red-text); }
+.av-purple { background: var(--purple-bg); color: var(--purple-text); }
+.av-gray   { background: var(--bg3);       color: var(--text2); }
+.unread-pip { position: absolute; top: 0; right: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--bg); }
+.feed-body { flex: 1; min-width: 0; }
+.feed-name { font-size: 11px; font-weight: 600; color: var(--text); }
+.feed-prop { font-size: 10px; color: var(--blue-text); margin-left: 4px; }
+.feed-time { font-size: 10px; color: var(--text3); float: right; }
+.feed-text { font-size: 12px; color: var(--text2); line-height: 1.5; margin-top: 2px; }
+.feed-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+.tag-red    { background: var(--red-bg);    color: var(--red-text);    border-color: transparent; }
+.tag-amber  { background: var(--amber-bg);  color: var(--amber-text);  border-color: transparent; }
+.tag-green  { background: var(--green-bg);  color: var(--green-text);  border-color: transparent; }
+.tag-blue   { background: var(--blue-bg);   color: var(--blue-text);   border-color: transparent; }
+.tag-purple { background: var(--purple-bg); color: var(--purple-text); border-color: transparent; }
+
+/* filter chips */
+.chips { display: flex; gap: 5px; padding: 8px 10px; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+.chip { font-size: 10px; padding: 3px 8px; border-radius: 10px; border: 0.5px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; }
+.chip.on { background: var(--green); color: white; border-color: var(--green); }
+.chip-blue.on { background: var(--blue); border-color: var(--blue); }
+
+/* loading / error / empty */
+.loading { display: flex; align-items: center; gap: 8px; padding: 18px 14px; color: var(--text2); font-size: 12px; }
+.spinner { width: 13px; height: 13px; border: 1.5px solid var(--border2); border-top-color: var(--green); border-radius: 50%; animation: spin .75s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err-msg { margin: 8px 14px; padding: 10px 12px; font-size: 12px; color: var(--red-text); background: var(--red-bg); border-radius: var(--r); }
+.empty-msg { padding: 20px 14px; font-size: 12px; color: var(--text3); text-align: center; }
+
+/* ─── TO-DO ──────────────────────────────────────────────── */
+.todo-list { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+.todo-item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px; border-radius: var(--r); background: var(--bg2); transition: background .1s; }
+.todo-item:hover { background: var(--bg3); }
+.todo-item.done-item { opacity: .55; }
+.prio { width: 3px; border-radius: 2px; align-self: stretch; flex-shrink: 0; }
+.prio-high { background: var(--red); }
+.prio-med  { background: var(--amber); }
+.prio-low  { background: var(--border2); }
+.chk { width: 15px; height: 15px; border-radius: 3px; border: 1px solid var(--border2); flex-shrink: 0; margin-top: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.chk.done { background: var(--green); border-color: var(--green); }
+.chk.done::after { content: ''; display: block; width: 8px; height: 5px; border-left: 1.5px solid white; border-bottom: 1.5px solid white; transform: rotate(-45deg) translateY(-1px); }
+.todo-body { flex: 1; min-width: 0; }
+.todo-text { font-size: 12px; color: var(--text); line-height: 1.45; }
+.todo-text.done { text-decoration: line-through; color: var(--text3); }
+.todo-foot { display: flex; align-items: center; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+.assignee { font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+.a-m { background: var(--green-bg); color: var(--green-text); }
+.a-v { background: var(--purple-bg); color: var(--purple-text); }
+.a-p { background: var(--amber-bg); color: var(--amber-text); }
+.due-tag { font-size: 10px; color: var(--text3); }
+.source-tag { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: var(--blue-bg); color: var(--blue-text); }
+.add-todo-row { display: flex; align-items: center; gap: 6px; padding: 8px 11px; margin: 4px 10px 10px; border-radius: var(--r); border: 0.5px dashed var(--border2); font-size: 12px; color: var(--text3); cursor: pointer; }
+.add-todo-row:hover { color: var(--text2); border-color: var(--green); }
+
+/* ─── PRICELABS TABLE ────────────────────────────────────── */
+.pl-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 12px 14px; border-bottom: 0.5px solid var(--border); }
+.pl-stat { background: var(--bg2); border-radius: var(--r); padding: 10px 12px; }
+.pl-stat-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 3px; }
+.pl-stat-val { font-size: 18px; font-weight: 700; }
+.pl-stat-sub { font-size: 10px; color: var(--text2); margin-top: 1px; }
+.pl-wrap { overflow-x: auto; }
+.pl-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 700px; }
+.pl-table th { font-size: 9px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; padding: 7px 10px; border-bottom: 0.5px solid var(--border); text-align: right; white-space: nowrap; cursor: pointer; user-select: none; }
+.pl-table th:first-child { text-align: left; }
+.pl-table th:hover { color: var(--text); }
+.pl-table td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); text-align: right; white-space: nowrap; vertical-align: middle; }
+.pl-table td:first-child { text-align: left; font-weight: 500; }
+.pl-table tr:last-child td { border-bottom: none; }
+.pl-table tr:hover td { background: var(--bg2); }
+.pl-prop-name { font-size: 12px; font-weight: 500; }
+.pl-market { font-size: 10px; color: var(--text3); }
+.pl-flag { font-size: 9px; padding: 1px 5px; border-radius: 3px; margin-left: 5px; vertical-align: middle; }
+.occ-cell { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.occ-bar-wrap { width: 36px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.occ-bar-fill { height: 100%; border-radius: 2px; }
+
+
+  /* ─── PRICING ANALYST ──────────────────────────────────── */
+  .analyst-divider { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; margin-top: 20px; }
+  .analyst-divider-line { flex: 1; height: 0.5px; background: var(--border); }
+  .analyst-divider-label { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
+  .analyst-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  .analyst-grid { display: grid; grid-template-columns: 1.15fr 0.52fr 0.33fr; gap: 14px; align-items: start; }
+  .analyst-chat-panel { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; display: flex; flex-direction: column; }
+  .analyst-chat-hd { padding: 14px 16px 12px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .analyst-avatar { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(145deg,#1D9E75 0%,#0c447c 100%); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .analyst-chat-title { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: -.01em; }
+  .analyst-chat-sub { font-size: 10px; color: var(--text3); margin-top: 1px; }
+  .analyst-live { margin-left: auto; display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--green-text); background: var(--green-bg); padding: 3px 9px; border-radius: 10px; font-weight: 600; }
+  .analyst-messages { padding: 16px; min-height: 240px; max-height: 520px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; background: var(--bg); }
+  .amsg { display: flex; gap: 10px; align-items: flex-start; }
+  .amsg.user { flex-direction: row-reverse; }
+  .amsg-av { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(145deg,#1D9E75,#0c447c); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .amsg-av-user { width: 32px; height: 32px; border-radius: 9px; background: var(--blue-bg); color: var(--blue-text); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .amsg-bubble { max-width: 88%; padding: 11px 14px; border-radius: 14px; font-size: 13px; line-height: 1.65; }
+  .amsg-bubble.bot { background: var(--bg2); border: 0.5px solid var(--border); border-top-left-radius: 4px; color: var(--text); }
+  .amsg-bubble.usr { background: var(--green); color: white; border-top-right-radius: 4px; font-size: 12px; }
+  .amsg-bubble h4 { font-size: 13px; font-weight: 700; margin: 12px 0 5px; color: inherit; }
+  .amsg-bubble h4:first-child { margin-top: 0; }
+  .amsg-bubble ul { padding-left: 16px; margin: 4px 0 10px; }
+  .amsg-bubble li { margin-bottom: 4px; font-size: 12px; }
+  .typing-wrap { display: flex; gap: 10px; align-items: center; }
+  .typing-bubble { background: var(--bg2); border: 0.5px solid var(--border); border-radius: 14px; border-top-left-radius: 4px; padding: 13px 16px; display: flex; gap: 5px; align-items: center; }
+  .tdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: dotpulse 1.3s infinite; }
+  .tdot:nth-child(2) { animation-delay: .18s; }
+  .tdot:nth-child(3) { animation-delay: .36s; }
+  @keyframes dotpulse { 0%,80%,100%{opacity:.25;transform:scale(.75)} 40%{opacity:1;transform:scale(1)} }
+  .analyst-input-bar { display: flex; border-top: 0.5px solid var(--border); background: var(--bg2); }
+  .analyst-select { flex: 1; padding: 12px 14px; border: none; border-right: 0.5px solid var(--border); background: transparent; color: var(--text); font-size: 12px; outline: none; cursor: pointer; }
+  .analyst-select:focus { background: var(--bg); }
+  .analyst-ask-btn { padding: 0 20px; background: var(--green); color: white; border: none; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s; letter-spacing: .02em; }
+  .analyst-ask-btn:hover { background: #17845f; }
+  .analyst-ask-btn:disabled { background: var(--text3); cursor: not-allowed; }
+  .event-panel { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; }
+  .event-panel-hd { padding: 12px 14px 10px; border-bottom: 0.5px solid var(--border); background: var(--bg2); }
+  .event-panel-title { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .09em; }
+  .event-panel-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .event-list { padding: 8px; display: flex; flex-direction: column; gap: 2px; max-height: 500px; overflow-y: auto; }
+  .ev { display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 6px; transition: background .1s; }
+  .ev:hover { background: var(--bg2); }
+  .ev-bar { width: 3px; align-self: stretch; border-radius: 2px; flex-shrink: 0; }
+  .ev-bar-h { background: var(--red); }
+  .ev-bar-m { background: var(--amber); }
+  .ev-bar-l { background: var(--green); }
+  .ev-date { font-size: 10px; font-weight: 600; color: var(--text3); min-width: 58px; line-height: 1.3; }
+  .ev-info { flex: 1; min-width: 0; }
+  .ev-name { font-size: 11px; color: var(--text); line-height: 1.3; }
+  .ev-mkt { font-size: 9px; color: var(--text3); margin-top: 1px; }
+  .ev-pct { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; }
+  .ev-pct-h { background: var(--red-bg); color: var(--red-text); }
+  .ev-pct-m { background: var(--amber-bg); color: var(--amber-text); }
+  .ev-pct-l { background: var(--green-bg); color: var(--green-text); }
+  .strat-panel { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; }
+  .strat-panel-hd { padding: 12px 14px 10px; border-bottom: 0.5px solid var(--border); background: var(--bg2); }
+  .strat-panel-title { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .09em; }
+  .strat-panel-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .strat-list { padding: 8px; display: flex; flex-direction: column; gap: 4px; max-height: 500px; overflow-y: auto; }
+  .strat-card { border-radius: var(--r); border: 0.5px solid var(--border); overflow: hidden; background: var(--bg); }
+  .strat-card-hd { display: flex; align-items: center; gap: 8px; padding: 9px 11px; cursor: pointer; transition: background .1s; }
+  .strat-card-hd:hover { background: var(--bg2); }
+  .strat-sev { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+  .strat-sev-r { background: var(--red); }
+  .strat-sev-a { background: var(--amber); }
+  .strat-sev-g { background: var(--green); }
+  .strat-text { flex: 1; min-width: 0; overflow: hidden; }
+  .strat-name { font-size: 11px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .strat-sum { font-size: 9px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+  .strat-chevron { font-size: 11px; color: var(--text3); flex-shrink: 0; transition: transform .2s; }
+  .strat-chevron.open { transform: rotate(90deg); }
+  .strat-body { display: none; padding: 10px 12px 12px; font-size: 12px; color: var(--text2); line-height: 1.7; border-top: 0.5px solid var(--border); background: var(--bg2); }
+  .strat-body.open { display: block; }
+  .strat-body strong { color: var(--text); font-weight: 600; }
+
+/* ─── TEAM CHAT ──────────────────────────────────────────── */
+.chat-layout { display: grid; grid-template-columns: 180px 1fr; height: calc(100vh - 120px); min-height: 400px; border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; background: var(--bg); }
+.chat-sidebar { border-right: 0.5px solid var(--border); display: flex; flex-direction: column; background: var(--bg2); }
+.chat-sidebar-hd { padding: 12px 12px 8px; border-bottom: 0.5px solid var(--border); }
+.chat-sidebar-title { font-size: 10px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .09em; margin-bottom: 8px; }
+.login-area { padding: 4px 0; }
+.login-label { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+.login-select { width: 100%; font-size: 11px; padding: 5px 6px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+.login-select:focus { border-color: var(--green); }
+.online-list { padding: 8px 0; flex: 1; overflow-y: auto; }
+.online-member { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; border-radius: 0; transition: background .1s; }
+.online-member:hover { background: var(--bg3); }
+.online-member.active-channel { background: var(--green-bg); }
+.member-av { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.online-pip { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pip-online { background: var(--green); }
+.pip-away   { background: var(--amber); }
+.pip-off    { background: var(--border2); }
+.chat-main { display: flex; flex-direction: column; }
+.chat-hd { padding: 12px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.chat-hd-title { font-size: 13px; font-weight: 600; }
+.chat-hd-sub { font-size: 11px; color: var(--text2); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.msg-group { margin-bottom: 12px; }
+.msg-date-divider { text-align: center; font-size: 10px; color: var(--text3); margin: 8px 0; position: relative; }
+.msg-date-divider::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 0.5px; background: var(--border); }
+.msg-date-divider span { background: var(--bg); padding: 0 8px; position: relative; }
+.msg-row { display: flex; gap: 10px; padding: 2px 0; }
+.msg-row.own { flex-direction: row-reverse; }
+.msg-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; align-self: flex-end; }
+.msg-bubble-wrap { max-width: 70%; display: flex; flex-direction: column; }
+.msg-row.own .msg-bubble-wrap { align-items: flex-end; }
+.msg-meta { font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+.msg-bubble { font-size: 12px; line-height: 1.55; padding: 8px 12px; border-radius: 12px; word-break: break-word; }
+.msg-bubble.them { background: var(--bg2); border: 0.5px solid var(--border); border-bottom-left-radius: 3px; color: var(--text); }
+.msg-bubble.own { background: var(--green); color: white; border-bottom-right-radius: 3px; }
+.msg-bubble.system { background: var(--amber-bg); color: var(--amber-text); border: 0.5px solid rgba(239,159,39,.2); font-style: italic; font-size: 11px; }
+.chat-input-row { padding: 12px 16px; border-top: 0.5px solid var(--border); display: flex; gap: 8px; align-items: flex-end; }
+.chat-textarea { flex: 1; resize: none; padding: 9px 12px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 13px; font-family: inherit; outline: none; min-height: 40px; max-height: 120px; line-height: 1.5; }
+.chat-textarea:focus { border-color: var(--green); background: var(--bg); }
+.send-btn { width: 36px; height: 36px; border-radius: var(--r); background: var(--green); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; transition: background .15s; }
+.send-btn:hover { background: #17845f; }
+.send-btn:disabled { background: var(--border2); cursor: not-allowed; }
+.chat-not-logged { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; padding: 40px; text-align: center; }
+.chat-not-logged p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+/* notification toast */
+.toast-wrap { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 999; }
+.toast { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 12px 14px; font-size: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); min-width: 260px; max-width: 320px; display: flex; gap: 10px; align-items: flex-start; animation: slideIn .3s ease; cursor: pointer; }
+.toast:hover { background: var(--bg2); }
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.toast-icon { font-size: 18px; flex-shrink: 0; }
+.toast-title { font-weight: 600; margin-bottom: 2px; }
+.toast-body { font-size: 11px; color: var(--text2); }
+.toast-close { margin-left: auto; color: var(--text3); font-size: 14px; cursor: pointer; }
+
+/* modal */
+.modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 200; }
+.modal-wrap.open { display: flex; }
+.modal { background: var(--bg); border-radius: var(--rl); border: 0.5px solid var(--border); padding: 24px; width: 400px; max-width: 92vw; }
+.modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 11px; color: var(--text2); display: block; margin-bottom: 4px; }
+.form-input, .form-select { width: 100%; padding: 8px 10px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 12px; outline: none; }
+.form-input:focus, .form-select:focus { border-color: var(--green); }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* setup overlay */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 300; }
+.overlay-box { background: var(--bg); border-radius: var(--rl); border: 0.5px solid var(--border); padding: 28px 32px; max-width: 480px; width: 92%; }
+.overlay-box h2 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.overlay-box p { font-size: 12px; color: var(--text2); margin-bottom: 16px; line-height: 1.7; }
+.url-input { width: 100%; padding: 9px 12px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 12px; font-family: monospace; margin-bottom: 12px; outline: none; }
+.url-input:focus { border-color: var(--green); }
+.overlay-note { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+@media (max-width: 1100px) {
+  .analyst-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 900px) {
+  .g2,.g3,.g-left { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .chat-layout { grid-template-columns: 1fr; }
+  .chat-sidebar { display: none; }
+  .analyst-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- Setup overlay -->
+<div class="overlay" id="setup-overlay">
+  <div class="overlay-box">
+    <h2>Connect to Google Sheets</h2>
+    <p>Paste your Apps Script Web App URL from the <strong>cohosttexas_webhook.gs</strong> deployment to pull live Hospitable data.</p>
+    <input type="text" class="url-input" id="script-url-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveUrl()">Connect</button>
+      <button class="btn" onclick="useDemo()">Demo mode</button>
+    </div>
+    <p class="overlay-note">Stored in localStorage — entered once per browser.</p>
+  </div>
+</div>
+
+<!-- Task modal -->
+<div class="modal-wrap" id="task-modal">
+  <div class="modal">
+    <h3>New task</h3>
+    <div class="form-group"><label class="form-label">Description</label><input type="text" class="form-input" id="t-text" placeholder="What needs to be done?" /></div>
+    <div class="form-group"><label class="form-label">Assign to</label>
+      <select class="form-select" id="t-assign">
+        <option value="v">Victoria</option><option value="m">Michalia</option><option value="p">Pat / Mike</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Priority</label>
+      <select class="form-select" id="t-prio">
+        <option value="high">High</option><option value="med">Medium</option><option value="low">Low</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Due</label>
+      <select class="form-select" id="t-due">
+        <option>Today</option><option>Tomorrow</option><option>This week</option><option>Next week</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">Add task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ─── TOP BAR ─────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="brand">
+    <img src="data:image/png;base64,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" alt="CoHostTEXAS" style="height:36px;width:auto;opacity:0.92;display:block;" />
+    <div style="display:flex;flex-direction:column;justify-content:center;">
+      <div class="brand-sub" id="date-sub" style="margin-top:0;">Ops Hub</div>
+      <div style="font-size:9px;color:var(--text3);letter-spacing:.04em;margin-top:1px;">v1.0</div>
+    </div>
+  </div>
+
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview',this)">
+      Overview
+    </button>
+    <button class="tab-btn" data-tab="todo" onclick="switchTab('todo',this)">
+      To-Do <span class="tab-badge" id="badge-todo">0</span>
+    </button>
+    <button class="tab-btn" data-tab="voice" onclick="switchTab('voice',this)">
+      Google Voice <span class="tab-badge" id="badge-voice">0</span>
+    </button>
+    <button class="tab-btn" data-tab="hospitable" onclick="switchTab('hospitable',this)">
+      Hospitable <span class="tab-badge green" id="badge-hosp">—</span>
+    </button>
+    <button class="tab-btn" data-tab="pricelabs" onclick="switchTab('pricelabs',this)">
+      Pricing Strategy <span class="tab-badge amber" id="badge-pl">4</span>
+    </button>
+    <button class="tab-btn" data-tab="chat" onclick="switchTab('chat',this)">
+      Team Chat <span class="tab-badge green" id="badge-chat" style="display:none">0</span>
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="live-pill"><div class="live-dot"></div><span id="live-label">Live</span></div>
+    <div class="refresh-ctl">
+      <span id="refresh-cd">Auto-refresh</span>
+      <select onchange="setRefresh(this.value)">
+        <option value="0">Off</option>
+        <option value="30">30s</option>
+        <option value="60" selected>1m</option>
+        <option value="300">5m</option>
+        <option value="600">10m</option>
+        <option value="3600">1hr</option>
+      </select>
+      <button class="btn btn-sm" id="refresh-btn" onclick="refreshAll()">↺</button>
+    </div>
+    <button class="btn btn-sm" onclick="showSetup()">⚙</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: OVERVIEW                                          -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content active" id="tab-overview">
+
+  <!-- Alert banners -->
+  <div id="alert-banners"></div>
+
+  <!-- Stats row -->
+  <div class="stats-grid">
+    <div class="stat-card clickable" onclick="switchTab('todo', document.querySelector('[data-tab=todo]'))">
+      <div class="stat-label">Open tasks</div>
+      <div class="stat-val stat-alert" id="ov-tasks">—</div>
+      <div class="stat-sub" id="ov-tasks-sub">Loading...</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('voice', document.querySelector('[data-tab=voice]'))">
+      <div class="stat-label">GV unread</div>
+      <div class="stat-val stat-alert" id="ov-gv">—</div>
+      <div class="stat-sub" id="ov-gv-sub">Google Voice</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('hospitable', document.querySelector('[data-tab=hospitable]'))">
+      <div class="stat-label">Hospitable msgs</div>
+      <div class="stat-val" id="ov-hosp">—</div>
+      <div class="stat-sub" id="ov-hosp-sub">Loading...</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('pricelabs', document.querySelector('[data-tab=pricelabs]'))">
+      <div class="stat-label">Pricing flags</div>
+      <div class="stat-val stat-warn" id="ov-pl">4</div>
+      <div class="stat-sub">Need attention</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('chat', document.querySelector('[data-tab=chat]'))">
+      <div class="stat-label">Team chat</div>
+      <div class="stat-val stat-good" id="ov-chat">—</div>
+      <div class="stat-sub" id="ov-chat-sub">New messages</div>
+    </div>
+  </div>
+
+  <div class="g-left">
+    <!-- GV snapshot -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Google Voice — urgent & unread</span>
+        <button class="btn btn-sm" onclick="switchTab('voice', document.querySelector('[data-tab=voice]'))">View all →</button>
+      </div>
+      <div id="ov-gv-feed"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- Top tasks -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Priority tasks</span>
+        <button class="btn btn-sm" onclick="switchTab('todo', document.querySelector('[data-tab=todo]'))">View all →</button>
+      </div>
+      <div id="ov-todo-preview" class="todo-list" style="max-height:none;padding:10px;"></div>
+      <div class="add-todo-row" onclick="openModal('task-modal')">+ New task</div>
+    </div>
+  </div>
+
+  <!-- Hospitable snapshot -->
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-hd">
+      <span class="panel-title">Hospitable — recent activity</span>
+      <button class="btn btn-sm" onclick="switchTab('hospitable', document.querySelector('[data-tab=hospitable]'))">View all →</button>
+    </div>
+    <div id="ov-hosp-feed"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: TO-DO                                             -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-todo">
+  <div class="g2">
+
+    <div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-hd">
+          <span class="panel-title">All tasks <span id="todo-open-count" style="font-weight:400;color:var(--text3);font-size:10px;"></span></span>
+          <div style="display:flex;gap:6px;">
+            <select id="todo-filter-assign" onchange="renderAllTodos()" style="font-size:11px;border:0.5px solid var(--border);background:var(--bg2);color:var(--text);border-radius:var(--r);padding:3px 7px;outline:none;">
+              <option value="all">All team</option>
+              <option value="v">Victoria</option>
+              <option value="m">Michalia</option>
+              <option value="p">Pat / Mike</option>
+            </select>
+            <select id="todo-filter-prio" onchange="renderAllTodos()" style="font-size:11px;border:0.5px solid var(--border);background:var(--bg2);color:var(--text);border-radius:var(--r);padding:3px 7px;outline:none;">
+              <option value="all">All priorities</option>
+              <option value="high">High</option>
+              <option value="med">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div id="todo-full-list" class="todo-list" style="max-height:60vh;overflow-y:auto;"></div>
+        <div class="add-todo-row" onclick="openModal('task-modal')">+ New task</div>
+      </div>
+    </div>
+
+    <div>
+      <!-- By team member -->
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-hd"><span class="panel-title">By team member</span></div>
+        <div style="padding:10px 14px;display:flex;flex-direction:column;gap:10px;" id="todo-by-member"></div>
+      </div>
+      <!-- Quick actions -->
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Quick messages</span></div>
+        <div style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;">
+          <button class="btn" style="justify-content:flex-start;" onclick="copyMsg('m')">📋 Copy Michalia's priorities</button>
+          <button class="btn" style="justify-content:flex-start;" onclick="copyMsg('v')">📋 Copy Victoria's priorities</button>
+          <button class="btn" style="justify-content:flex-start;" onclick="copyEOD()">📋 Copy EOD summary for Pat</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: GOOGLE VOICE                                      -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-voice">
+  <div class="g-left">
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Google Voice messages</span>
+        <span class="reload-btn" onclick="renderVoiceFull()">↺ Reload</span>
+      </div>
+      <div class="chips" id="voice-chips">
+        <div class="chip chip-blue on" onclick="setVoiceFilter(this,'all')">All</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'unread')">Unread</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'urgent')">Flagged</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'team')">Team</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'vendor')">Vendors</div>
+      </div>
+      <div class="feed" id="voice-full-feed" style="max-height:calc(100vh - 220px);"></div>
+    </div>
+
+    <!-- Thread detail / action panel -->
+    <div class="panel">
+      <div class="panel-hd"><span class="panel-title">Thread detail</span></div>
+      <div id="voice-detail" style="padding:20px 16px;font-size:12px;color:var(--text2);line-height:1.7;">
+        Select a thread from the list to see full detail and auto-detected action items.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: HOSPITABLE                                        -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-hospitable">
+  <div class="g3" style="margin-bottom:14px;">
+    <div class="stat-card"><div class="stat-label">Messages logged</div><div class="stat-val" id="h-msgs">—</div><div class="stat-sub">In Sheet</div></div>
+    <div class="stat-card"><div class="stat-label">Reservations</div><div class="stat-val" id="h-res">—</div><div class="stat-sub">In Sheet</div></div>
+    <div class="stat-card"><div class="stat-label">Check-ins today</div><div class="stat-val stat-good" id="h-ci">—</div><div class="stat-sub" id="h-ci-sub">Loading...</div></div>
+  </div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Live feed</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="reload-btn" onclick="loadFeed()">↺</span>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip on" onclick="setFeedFilter(this,'all')">All</div>
+        <div class="chip" onclick="setFeedFilter(this,'message')">Messages</div>
+        <div class="chip" onclick="setFeedFilter(this,'booking')">Bookings</div>
+        <div class="chip" onclick="setFeedFilter(this,'cancel')">Cancellations</div>
+        <div class="chip" onclick="setFeedFilter(this,'change')">Changes</div>
+      </div>
+      <div class="feed" id="hosp-feed" style="max-height:calc(100vh - 280px);"><div class="loading"><div class="spinner"></div> Loading feed...</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Guest messages</span><span class="reload-btn" onclick="loadMessages()">↺</span></div>
+        <div class="feed" id="hosp-msgs" style="max-height:280px;"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Reservations</span><span class="reload-btn" onclick="loadReservations()">↺</span></div>
+        <div id="hosp-res" style="max-height:280px;overflow-y:auto;"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: PRICELABS                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-pricelabs">
+  <div class="panel">
+    <div class="panel-hd" style="background:#0f0f1a;border-bottom-color:rgba(255,255,255,0.07);">
+      <span class="panel-title" style="color:#8080b0;">PriceLabs — read only · synced from Chrome tab · 16 listings</span>
+      <span style="font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(29,158,117,.2);color:#5dcaa5;">Live</span>
+    </div>
+    <div class="pl-summary">
+      <div class="pl-stat"><div class="pl-stat-label">Total Rev YTD</div><div class="pl-stat-val">$131K</div><div class="pl-stat-sub">13 active listings</div></div>
+      <div class="pl-stat"><div class="pl-stat-label">Avg occ 30N</div><div class="pl-stat-val">52%</div><div class="pl-stat-sub">portfolio avg</div></div>
+      <div class="pl-stat"><div class="pl-stat-label">Needs attention</div><div class="pl-stat-val" style="color:var(--amber);">4</div><div class="pl-stat-sub">low occ / no rev</div></div>
+      <div class="pl-stat"><div class="pl-stat-label">Top performer</div><div class="pl-stat-val" style="font-size:13px;font-weight:600;">Rountree</div><div class="pl-stat-sub">97% occ · $21.5K YTD</div></div>
+    </div>
+
+    <!-- Attention flags -->
+    <div style="padding:10px 14px;border-bottom:0.5px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+      <div class="alert-banner red">
+        <div class="alert-icon">⚠️</div>
+        <div><strong>520 Ridgewood Ave (Gainesville)</strong> — 13% occ 30N, 7% occ 60N, $0 rev YTD. New listing or calendar blocked — investigate.</div>
+      </div>
+      <div class="alert-banner amber">
+        <div class="alert-icon">📉</div>
+        <div><strong>1773 Redfish Ln (Crystal Beach)</strong> — Forward bookings dropping: 57% last week → 27% next 30N → 20% next 60N. Consider rate adjustment.</div>
+      </div>
+      <div class="alert-banner amber">
+        <div class="alert-icon">📉</div>
+        <div><strong>626 E North 22nd (Abilene)</strong> — 17% occ 30N. New property still ramping up — may need listing optimization.</div>
+      </div>
+      <div class="alert-banner red">
+        <div class="alert-icon">🔔</div>
+        <div><strong>1733 N Mockingbird (Abilene)</strong> — 100% booked but offboarding April 11. Owners selling. Remove from PriceLabs after last guest.</div>
+      </div>
+    </div>
+
+    <div class="pl-wrap">
+      <table class="pl-table" id="pl-table">
+        <thead>
+          <tr>
+            <th onclick="sortPL('name')" style="text-align:left;">Property ↕</th>
+            <th onclick="sortPL('br')">BR ↕</th>
+            <th onclick="sortPL('base')">Base ↕</th>
+            <th onclick="sortPL('max')">Max ↕</th>
+            <th onclick="sortPL('occ7')">Occ 7N ↕</th>
+            <th onclick="sortPL('occ30')">Occ 30N ↕</th>
+            <th onclick="sortPL('occ60')">Occ 60N ↕</th>
+            <th onclick="sortPL('revYTD')">Rev YTD ↕</th>
+            <th onclick="sortPL('adrNext')">ADR Next ↕</th>
+          </tr>
+        </thead>
+        <tbody id="pl-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Revenue Analyst — lives inside the pricelabs tab -->
+  <div id="pl-analyst-section" style="display:none;">
+
+    <!-- Section divider -->
+    <div class="analyst-divider">
+      <div class="analyst-divider-line"></div>
+      <div class="analyst-divider-label">
+        <div class="analyst-pip"></div>
+        Revenue Analyst · AI-powered · read-only
+      </div>
+      <div class="analyst-divider-line"></div>
+    </div>
+
+    <!-- Three-column grid: Chat | Events | Property Cards -->
+    <div class="analyst-grid">
+
+      <!-- ── Column 1: AI Chat ── -->
+      <div class="analyst-chat-panel">
+        <div class="analyst-chat-hd">
+          <div class="analyst-avatar">📊</div>
+          <div>
+            <div class="analyst-chat-title">Revenue Analyst</div>
+            <div class="analyst-chat-sub">STR pricing strategy · market intelligence · powered by Claude</div>
+          </div>
+          <div class="analyst-live"><div class="analyst-pip"></div>Live</div>
+        </div>
+
+        <div class="analyst-messages" id="analyst-convo">
+          <div id="analyst-intro"></div>
+        </div>
+
+        <div class="analyst-input-bar">
+          <select class="analyst-select" id="analyst-quick">
+            <option value="">Ask the analyst something...</option>
+            <optgroup label="Portfolio">
+              <option value="struggling">Which properties need urgent attention?</option>
+              <option value="minprice">Set minimum prices — all mins are blank</option>
+              <option value="events">Event calendar — what to price around now</option>
+              <option value="seasonality">Seasonal pricing calendar — all markets</option>
+              <option value="listings">Improve listing quality for more bookings</option>
+              <option value="midterm">Mid-term rental opportunities?</option>
+            </optgroup>
+            <optgroup label="Market deep dives">
+              <option value="crystal">Crystal Beach full strategy</option>
+              <option value="abilene">Abilene portfolio strategy</option>
+              <option value="gainesville">Gainesville GA — Lake Lanier</option>
+              <option value="highlands">Highlands NC strategy</option>
+            </optgroup>
+            <optgroup label="Problem properties">
+              <option value="520ridgewood">520 Ridgewood — $0 revenue</option>
+              <option value="1773redfish">1773 Redfish — forward bookings dropping</option>
+              <option value="626north22">626 N 22nd — new listing ramp-up</option>
+            </optgroup>
+          </select>
+          <button class="analyst-ask-btn" id="analyst-send-btn" onclick="askAnalyst()">Ask ↗</button>
+        </div>
+      </div>
+
+      <!-- ── Column 2: Event Calendar ── -->
+      <div class="event-panel">
+        <div class="event-panel-hd">
+          <div class="event-panel-title">Demand events</div>
+          <div class="event-panel-sub">Price up ≥2 wks ahead · set min stays</div>
+        </div>
+        <div class="event-list">
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">Apr 11–19</div><div class="ev-info"><div class="ev-name">Spring Break</div><div class="ev-mkt">Crystal Beach</div></div><div class="ev-pct ev-pct-h">+25–40%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-l"></div><div class="ev-date">Apr 18</div><div class="ev-info"><div class="ev-name">Sesame Street Live</div><div class="ev-mkt">Abilene Conv. Ctr.</div></div><div class="ev-pct ev-pct-l">+5%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-m"></div><div class="ev-date">Apr 25–26</div><div class="ev-info"><div class="ev-name">Bohemian Queen</div><div class="ev-mkt">Paramount · Abilene</div></div><div class="ev-pct ev-pct-m">+10%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">May TBD</div><div class="ev-info"><div class="ev-name">Texas Crab Festival</div><div class="ev-mkt">Crystal Beach · 8K+ attend.</div></div><div class="ev-pct ev-pct-h">+30–50%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">May–Sep</div><div class="ev-info"><div class="ev-name">Peak season</div><div class="ev-mkt">Crystal Beach</div></div><div class="ev-pct ev-pct-h">Peak</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-m"></div><div class="ev-date">May TBD</div><div class="ev-info"><div class="ev-name">Spring Chicken Festival</div><div class="ev-mkt">Gainesville GA</div></div><div class="ev-pct ev-pct-m">+15%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">Jun 2026</div><div class="ev-info"><div class="ev-name">NCAA Women's Rowing</div><div class="ev-mkt">Lake Lanier · Championships</div></div><div class="ev-pct ev-pct-h">+30%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">Jun–Aug</div><div class="ev-info"><div class="ev-name">Lake Lanier summer</div><div class="ev-mkt">Gainesville · 7.5M visitors</div></div><div class="ev-pct ev-pct-h">Peak</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">Jun–Sep</div><div class="ev-info"><div class="ev-name">Mountain peak season</div><div class="ev-mkt">Highlands NC</div></div><div class="ev-pct ev-pct-h">Peak</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-h"></div><div class="ev-date">Sep TBD</div><div class="ev-info"><div class="ev-name">West TX Fair &amp; Rodeo</div><div class="ev-mkt">Abilene · 10 days</div></div><div class="ev-pct ev-pct-h">+20–35%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-m"></div><div class="ev-date">Oct TBD</div><div class="ev-info"><div class="ev-name">Jane Long Festival</div><div class="ev-mkt">Crystal Beach</div></div><div class="ev-pct ev-pct-m">+15%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-m"></div><div class="ev-date">Oct TBD</div><div class="ev-info"><div class="ev-name">Mule Camp Market</div><div class="ev-mkt">Gainesville GA</div></div><div class="ev-pct ev-pct-m">+15%</div></div>
+          <div class="ev"><div class="ev-bar ev-bar-l"></div><div class="ev-date">Nov TBD</div><div class="ev-info"><div class="ev-name">Short Film Festival</div><div class="ev-mkt">Abilene Paramount</div></div><div class="ev-pct ev-pct-l">+5%</div></div>
+        </div>
+      </div>
+
+      <!-- ── Column 3: Property Strategy Cards ── -->
+      <div class="strat-panel">
+        <div class="strat-panel-hd">
+          <div class="strat-panel-title">Property strategies</div>
+          <div class="strat-panel-sub">Click to expand each property</div>
+        </div>
+        <div class="strat-list" id="prop-rec-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /tab-pricelabs -->
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: TEAM CHAT                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-chat">
+  <div class="chat-layout">
+
+    <!-- Sidebar -->
+    <div class="chat-sidebar">
+      <div class="chat-sidebar-hd">
+        <div class="chat-sidebar-title">CoHostTEXAS</div>
+        <div class="login-area">
+          <div class="login-label">Logged in as:</div>
+          <select class="login-select" id="chat-login-select" onchange="loginAs(this.value)">
+            <option value="">— Select member —</option>
+            <option value="Mike">Mike (Owner)</option>
+            <option value="Pat">Pat (Owner)</option>
+            <option value="Michalia">Michalia (Ops)</option>
+            <option value="Victoria">Victoria (Listings)</option>
+          </select>
+        </div>
+      </div>
+      <div class="online-list">
+        <div style="padding:6px 12px;font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;">Channels</div>
+        <div class="online-member active-channel" onclick="setChannel('team')" id="ch-team">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;font-weight:500;">team-general</div>
+        </div>
+        <div class="online-member" onclick="setChannel('ops')" id="ch-ops">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;">ops-daily</div>
+        </div>
+        <div class="online-member" onclick="setChannel('crystal')" id="ch-crystal">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;">crystal-beach</div>
+        </div>
+        <div class="online-member" onclick="setChannel('abilene')" id="ch-abilene">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;">abilene</div>
+        </div>
+        <div style="padding:6px 12px;margin-top:4px;font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;">Team members</div>
+        <div class="online-member" id="om-Mike">
+          <div class="member-av" style="background:var(--blue-bg);color:var(--blue-text);">Me</div>
+          <div style="flex:1;font-size:12px;">Mike</div>
+          <div class="online-pip pip-online"></div>
+        </div>
+        <div class="online-member" id="om-Pat">
+          <div class="member-av" style="background:var(--amber-bg);color:var(--amber-text);">PW</div>
+          <div style="flex:1;font-size:12px;">Pat</div>
+          <div class="online-pip pip-away"></div>
+        </div>
+        <div class="online-member" id="om-Michalia">
+          <div class="member-av" style="background:var(--green-bg);color:var(--green-text);">MN</div>
+          <div style="flex:1;font-size:12px;">Michalia</div>
+          <div class="online-pip pip-online"></div>
+        </div>
+        <div class="online-member" id="om-Victoria">
+          <div class="member-av" style="background:var(--purple-bg);color:var(--purple-text);">VC</div>
+          <div style="flex:1;font-size:12px;">Victoria</div>
+          <div class="online-pip pip-online"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main chat -->
+    <div class="chat-main">
+      <div class="chat-hd">
+        <div>
+          <div class="chat-hd-title" id="chat-hd-title"># team-general</div>
+          <div class="chat-hd-sub" id="chat-hd-sub">CoHostTEXAS team · All members</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <span id="chat-logged-in-as" style="font-size:11px;color:var(--text2);"></span>
+        </div>
+      </div>
+
+      <div id="chat-not-logged" class="chat-not-logged">
+        <div style="font-size:40px;">💬</div>
+        <strong style="font-size:14px;">Select your name to join</strong>
+        <p>Choose your team member name from the dropdown on the left to start chatting. Messages are shared with the whole team in real time.</p>
+      </div>
+
+      <div id="chat-messages" class="chat-messages" style="display:none;"></div>
+
+      <div id="chat-input-row" class="chat-input-row" style="display:none;">
+        <textarea class="chat-textarea" id="chat-textarea" placeholder="Message #team-general..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCRIPTS ═══════════════════════════ -->
+<script>
+// ── Constants ────────────────────────────────────────────
+const LS_URL = 'cht_script_url';
+const LS_CHAT = 'cht_chat_msgs';
+const LS_REFRESH = 'cht_refresh_interval';
+const TEAM_COLORS = {
+  Mike:     {bg:'var(--blue-bg)',   text:'var(--blue-text)',   initials:'MC'},
+  Pat:      {bg:'var(--amber-bg)',  text:'var(--amber-text)',  initials:'PW'},
+  Michalia: {bg:'var(--green-bg)',  text:'var(--green-text)',  initials:'MN'},
+  Victoria: {bg:'var(--purple-bg)', text:'var(--purple-text)', initials:'VC'},
+};
+
+// ── State ────────────────────────────────────────────────
+let SCRIPT_URL = localStorage.getItem(LS_URL) || '';
+let DEMO = false;
+let sheetData = { feed: [], messages: [], reservations: [] };
+let voiceData = [];
+let todos = [];
+let nextTodoId = 20;
+let chatUser = '';
+let chatChannel = 'team';
+let chatMessages = {};
+let autoTimer = null, cdTimer = null, cdSecs = 0, cdTotal = 0;
+let plSortKey = 'occ30', plSortDir = -1;
+let unreadChat = 0;
+let lastChatCount = 0;
+
+// ── Init ─────────────────────────────────────────────────
+const now = new Date();
+const todayStr = now.toISOString().split('T')[0];
+document.getElementById('date-sub').textContent =
+  now.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'}) + ' · Ops Hub';
+
+// restore refresh preference
+const savedRefresh = localStorage.getItem(LS_REFRESH) || '60';
+document.querySelector('.refresh-ctl select').value = savedRefresh;
+setRefresh(savedRefresh);
+
+// ── Setup ────────────────────────────────────────────────
+function showSetup() { document.getElementById('setup-overlay').style.display='flex'; }
+function saveUrl() {
+  const v = document.getElementById('script-url-input').value.trim();
+  if (!v.startsWith('https://')) { alert('Enter a valid https:// URL'); return; }
+  SCRIPT_URL = v; localStorage.setItem(LS_URL, v); DEMO = false;
+  document.getElementById('setup-overlay').style.display='none';
+  document.getElementById('live-label').textContent = 'Sheets live';
+  refreshAll();
+}
+function useDemo() {
+  DEMO = true; SCRIPT_URL = '';
+  document.getElementById('setup-overlay').style.display='none';
+  document.getElementById('live-label').textContent = 'Demo';
+  initTodos(); loadVoice(); loadDemo(); renderVoiceFull(); updateOverview();
+}
+if (!SCRIPT_URL) {
+  document.getElementById('setup-overlay').style.display='flex';
+} else {
+  document.getElementById('setup-overlay').style.display='none';
+}
+
+// ── Tab switching ────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'chat') { unreadChat = 0; updateChatBadge(); }
+  if (name === 'pricelabs') {
+    const analystSection = document.getElementById('pl-analyst-section');
+    if (analystSection) {
+      analystSection.style.display = 'block';
+      if (!analystSection.dataset.initialized) {
+        analystSection.dataset.initialized = '1';
+        initAnalyst();
+      }
+    }
+  }
+}
+
+// ── Modals ───────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── Helpers ──────────────────────────────────────────────
+function fmtDate(d) { try { return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'}); } catch(e){ return d||'—'; } }
+function timeAgo(d) {
+  if (!d) return '';
+  try {
+    const s = Math.floor((Date.now()-new Date(d))/1000);
+    if(s<60) return s+'s ago'; if(s<3600) return Math.floor(s/60)+'m ago';
+    if(s<86400) return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago';
+  } catch(e){ return ''; }
+}
+function isToday(d) { try { return new Date(d).toISOString().startsWith(todayStr); } catch(e){ return false; } }
+function evType(t) {
+  t = String(t).toLowerCase();
+  if (t.includes('cancel')) return 'cancel';
+  if (t.includes('creat')||t.includes('booking')||t.includes('new booking')) return 'booking';
+  if (t.includes('message')) return 'message';
+  if (t.includes('chang')) return 'change';
+  return 'other';
+}
+function fmt$(n) { if(!n||n===0) return '—'; return n>=1000?'$'+Math.round(n/1000)+'K':'$'+n; }
+
+// ── Alert banners ────────────────────────────────────────
+const ALERTS = [
+  {type:'red', msg:'<strong>🚨 Mockingbird property offboarding</strong> — owners selling, last guest April 11. Wind-down plan needed.', id:'a1'},
+  {type:'amber', msg:'<strong>📦 Tamie needs supply order</strong> — Glade plug-ins (vanilla caramel, 24/house) + oven liners for 3 Crystal Beach houses.', id:'a2'},
+  {type:'amber', msg:'<strong>📬 Furnished Finder lead unreviewed</strong> — shelaine711 booking request from today, 11:21 AM.', id:'a3'},
+];
+function renderAlerts() {
+  const dismissed = JSON.parse(sessionStorage.getItem('cht_dismissed')||'[]');
+  document.getElementById('alert-banners').innerHTML = ALERTS
+    .filter(a=>!dismissed.includes(a.id))
+    .map(a=>`<div class="alert-banner ${a.type}" id="ab-${a.id}">
+      <div class="alert-icon">${a.type==='red'?'🔴':'🟡'}</div>
+      <div style="flex:1">${a.msg}</div>
+      <div class="alert-dismiss" onclick="dismissAlert('${a.id}')">×</div>
+    </div>`).join('');
+}
+function dismissAlert(id) {
+  const d = JSON.parse(sessionStorage.getItem('cht_dismissed')||'[]');
+  d.push(id); sessionStorage.setItem('cht_dismissed', JSON.stringify(d));
+  const el = document.getElementById('ab-'+id);
+  if (el) el.remove();
+}
+renderAlerts();
+
+// ── Toasts ───────────────────────────────────────────────
+function toast(icon, title, body, onClick) {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div class="toast-icon">${icon}</div><div><div class="toast-title">${title}</div><div class="toast-body">${body}</div></div><div class="toast-close" onclick="this.parentElement.remove()">×</div>`;
+  if (onClick) t.onclick = (e) => { if(!e.target.classList.contains('toast-close')) { onClick(); t.remove(); } };
+  wrap.appendChild(t);
+  setTimeout(() => { if(t.parentElement) t.remove(); }, 8000);
+}
+
+// ── Log ──────────────────────────────────────────────────
+const logLines = [];
+function log(msg, err) {
+  const ts = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  logLines.unshift('['+ts+'] '+msg);
+  if(logLines.length>10) logLines.pop();
+}
+
+// ── Auto-refresh ─────────────────────────────────────────
+function setRefresh(val) {
+  if(autoTimer) { clearInterval(autoTimer); autoTimer=null; }
+  if(cdTimer) { clearInterval(cdTimer); cdTimer=null; }
+  cdTotal = parseInt(val)||0;
+  localStorage.setItem(LS_REFRESH, val);
+  const cd = document.getElementById('refresh-cd');
+  if(!cdTotal) { cd.textContent='Auto-refresh'; return; }
+  autoTimer = setInterval(refreshAll, cdTotal*1000);
+  cdSecs = cdTotal;
+  function tick() {
+    const m=Math.floor(cdSecs/60), s=cdSecs%60;
+    cd.textContent = m>0?`${m}m ${s}s`:`${s}s`;
+    cdSecs--; if(cdSecs<0) cdSecs=cdTotal;
+  }
+  tick(); cdTimer = setInterval(tick, 1000);
+}
+
+// ── Sheet fetch ───────────────────────────────────────────
+async function sheetFetch(name, limit=100) {
+  const r = await fetch(`${SCRIPT_URL}?sheet=${encodeURIComponent(name)}&limit=${limit}`);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j = await r.json();
+  if(j.error) throw new Error(j.error);
+  return j.rows||j.data||j||[];
+}
+
+// ── Load Hospitable feed ──────────────────────────────────
+async function loadFeed() {
+  document.getElementById('hosp-feed').innerHTML = '<div class="loading"><div class="spinner"></div> Reading Sheet...</div>';
+  try {
+    const rows = await sheetFetch('Live Feed', 100);
+    log('Feed: '+rows.length+' rows');
+    sheetData.feed = rows;
+    const today = rows.filter(r=>isToday(r[0]));
+    document.getElementById('h-msgs').textContent = rows.filter(r=>evType(r[1])==='message').length;
+    document.getElementById('ov-hosp').textContent = rows.length;
+    document.getElementById('ov-hosp-sub').textContent = today.length+' events today';
+    document.getElementById('badge-hosp').textContent = today.length||'—';
+    renderFeed(rows, null, 'hosp-feed', 'calc(100vh - 280px)');
+    renderFeed(rows.slice(0,5), null, 'ov-hosp-feed', '280px');
+  } catch(e) {
+    document.getElementById('hosp-feed').innerHTML = '<div class="err-msg">'+e.message+'</div>';
+    document.getElementById('ov-hosp-feed').innerHTML = '<div class="err-msg">'+e.message+'</div>';
+    log('Feed error: '+e.message, true);
+  }
+}
+
+function renderFeed(rows, filterType, containerId, height) {
+  const el = document.getElementById(containerId);
+  if(!rows.length) { el.innerHTML='<div class="empty-msg">No events yet — waiting for webhooks.</div>'; return; }
+  const avMap = {message:'av-blue',booking:'av-green',cancel:'av-red',change:'av-amber',other:'av-gray'};
+  let html = `<div class="feed" style="max-height:${height};overflow-y:auto;">`;
+  rows.forEach(r => {
+    const [ts, etype, guest, prop, platform, summary, stype] = r;
+    const type = evType(etype);
+    if(filterType && filterType!=='all' && type!==filterType) return;
+    const avCls = avMap[type]||'av-gray';
+    const letter = guest&&guest!=='—'?String(guest).charAt(0).toUpperCase():'?';
+    html += `<div class="feed-item">
+      <div class="av ${avCls}">${letter}</div>
+      <div class="feed-body">
+        <div><span class="feed-name">${guest||etype||'—'}</span>${prop&&prop!=='—'?`<span class="feed-prop">${prop}</span>`:''}<span class="feed-time">${timeAgo(ts)}</span></div>
+        <div class="feed-text">${String(summary||'').substring(0,160)}</div>
+        <div class="feed-tags">${platform&&platform!=='—'?`<span class="tag">${platform}</span>`:''} ${stype&&stype!=='—'?`<span class="tag">${stype}</span>`:''}</div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+let currentFeedFilter = null;
+function setFeedFilter(el, type) {
+  document.querySelectorAll('.chips .chip:not(.chip-blue)').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  currentFeedFilter = type==='all'?null:type;
+  renderFeed(sheetData.feed, currentFeedFilter, 'hosp-feed', 'calc(100vh - 280px)');
+}
+
+async function loadMessages() {
+  document.getElementById('hosp-msgs').innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+  try {
+    const rows = await sheetFetch('Messages', 30);
+    log('Messages: '+rows.length);
+    if(!rows.length) { document.getElementById('hosp-msgs').innerHTML='<div class="empty-msg">No messages yet.</div>'; return; }
+    let html = '<div class="feed">';
+    rows.forEach(r => {
+      const [ts, guest, prop, platform, type, body] = r;
+      const isAuto = String(type).toLowerCase().includes('auto');
+      html += `<div class="feed-item">
+        <div class="av ${isAuto?'av-purple':'av-blue'}">${guest?String(guest).charAt(0).toUpperCase():'G'}</div>
+        <div class="feed-body">
+          <div><span class="feed-name">${guest||'—'}</span>${prop&&prop!=='—'?`<span class="feed-prop">${prop}</span>`:''}<span class="feed-time">${timeAgo(ts)}</span></div>
+          <div class="feed-text">${String(body||'').substring(0,160)}</div>
+          <div class="feed-tags"><span class="tag">${platform||'—'}</span>${isAuto?'<span class="tag tag-purple">Auto</span>':''}</div>
+        </div>
+      </div>`;
+    });
+    document.getElementById('hosp-msgs').innerHTML = html + '</div>';
+  } catch(e) {
+    document.getElementById('hosp-msgs').innerHTML='<div class="err-msg">'+e.message+'</div>';
+  }
+}
+
+async function loadReservations() {
+  document.getElementById('hosp-res').innerHTML='<div class="loading"><div class="spinner"></div> Loading...</div>';
+  try {
+    const rows = await sheetFetch('Reservations', 20);
+    log('Reservations: '+rows.length);
+    sheetData.reservations = rows;
+    const ci = rows.filter(r=>isToday(r[5])).length;
+    const co = rows.filter(r=>isToday(r[6])).length;
+    document.getElementById('h-res').textContent = rows.length;
+    document.getElementById('h-ci').textContent = ci;
+    document.getElementById('h-ci-sub').textContent = co+' check-outs today';
+    if(!rows.length) { document.getElementById('hosp-res').innerHTML='<div class="empty-msg">No reservations yet.</div>'; return; }
+    let html='<div style="padding:8px 10px;display:flex;flex-direction:column;gap:3px;">';
+    rows.forEach(r => {
+      const [ts, event, guest, prop, platform, ci2, co2, nights, total, status] = r;
+      html+=`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);background:var(--bg2);">
+        <div style="font-size:11px;color:var(--text2);min-width:110px;">${fmtDate(ci2)} → ${fmtDate(co2)}</div>
+        <div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:500;">${guest||'—'}</div>${prop&&prop!=='—'?`<div style="font-size:10px;color:var(--text2);">${prop}</div>`:''}</div>
+        ${nights&&nights!=='—'?`<span style="font-size:10px;color:var(--text3);">${nights}n</span>`:''}
+        ${platform&&platform!=='—'?`<span class="tag tag-blue">${platform}</span>`:''}
+        ${isToday(ci2)?`<span class="tag tag-green">Check-in</span>`:''}
+        ${isToday(co2)?`<span class="tag tag-amber">Check-out</span>`:''}
+      </div>`;
+    });
+    document.getElementById('hosp-res').innerHTML = html+'</div>';
+  } catch(e) {
+    document.getElementById('hosp-res').innerHTML='<div class="err-msg">'+e.message+'</div>';
+  }
+}
+
+// ── Google Voice data ─────────────────────────────────────
+const VOICE_DATA = [
+  {participants:'Tamie — Crystal Beach Cleaner (group)',time:'2:30 PM',preview:'Sent image (clean photo). 1773 Redfish guest left blue down jacket — Tamie has it. Awaiting photo + shipping address. Also needs: Glade plug-in refills (vanilla caramel, 24/house) + oven liners all 3 CB properties.',unread:true,flag:'urgent',flagLabel:'Action needed',type:'vendor'},
+  {participants:'Furnished Finder — (866) 734-0007',time:'11:21 AM',preview:'New booking request from shelaine711. Login to Furnished Finder to review tenant lead — no response yet.',unread:true,flag:'urgent',flagLabel:'New lead',type:'guest'},
+  {participants:'Pat Walsh group thread',time:'Mon',preview:'Pat Walsh: V can you please change the wifi password at 626 EN house in the hospitable check-in message to: HomeAwayFromHome',unread:false,flag:'task',flagLabel:'Needs Victoria',type:'team'},
+  {participants:'Handyman Mike — Abilene group',time:'Mon',preview:'Priority Bookkeeping: Mockingbird property offboarding — owners decided to sell, last guest departs April 11. Pool gasket needs replacing. Pickleball lines need repainting.',unread:false,flag:'alert',flagLabel:'Property offboarding Apr 11',type:'vendor'},
+  {participants:'Group — (325) 668-9019',time:'Mon',preview:'(325) 668-9019: Yes sir! Thank you',unread:true,flag:null,type:'guest'},
+  {participants:'Group — (325) 280-2482',time:'Sun',preview:'(325) 280-2482: No problem. Will order from Walmart.',unread:false,flag:null,type:'guest'},
+  {participants:'Mike Costello, Pat Walsh +1',time:'Sun',preview:"Mike Costello: That's probably what happened but let me confirm. I don't specifically remember a booking getting cancelled.",unread:false,flag:null,type:'team'},
+  {participants:'Bladez Lawn Care & Maintenance',time:'Thu',preview:'Bladez Lawn Care: Great!',unread:false,flag:null,type:'vendor'},
+  {participants:'Priority Bookkeeping',time:'Mar 22',preview:'Rountree and 1773 RF guests asking for late checkouts — no one checking in this afternoon, is this okay?',unread:false,flag:'task',flagLabel:'Decision needed',type:'team'},
+  {participants:'Elite Diamond Group KW Synergy',time:'Mar 20',preview:'Pat Walsh: Sounds good. Can do.',unread:true,flag:null,type:'team'},
+  {participants:'Amir — (229) 205-8604',time:'Mar 19',preview:'Mike Costello: Good morning Amir. Still got a couple homes blocked off for you. Any questions before you get to Abilene?',unread:false,flag:null,type:'guest'},
+  {participants:'Ari — (972) 804-0987 (construction co.)',time:'Jan 28',preview:'Interested in touring Abilene property for long-term stay for construction techs. Wants to schedule a call + site visit.',unread:false,flag:'task',flagLabel:'Long-term lead',type:'guest'},
+];
+
+const VOICE_DETAIL = {
+  'Tamie — Crystal Beach Cleaner (group)': `
+    <strong>Full thread summary — March 31</strong><br><br>
+    <strong>Mon 4:04 PM</strong> — Tamie: "And your house is clean doing laundry on site"<br>
+    <strong>Mon 4:06 PM</strong> — Tamie: "Invoices are sent"<br>
+    <strong>Mon 4:06 PM</strong> — Priority Bookkeeping: "Yes ma'am. I will pay them tomorrow!"<br><br>
+    <strong>Tue 8:16 AM</strong> — You: "Good morning Tamie! 1773 Redfish last guest says they may have left their down jacket at the house. Did you see this?"<br>
+    <strong>Tue 8:31 AM</strong> — Tamie: "If it's blue and it looks like a blanket yes I don't know what it was I just wanted to put it in a dirty clothes so I'll have to wait till I go wash today"<br>
+    <strong>Tue 8:36 AM</strong> — You: "Alright. Please take a picture when you can. They want it shipped"<br>
+    <strong>Tue 8:37 AM</strong> — Tamie: "Ok. It'll be later on today we put it in the laundry bag"<br>
+    <strong>Tue 8:47 AM</strong> — Tamie: "We need to order glaze plug in refills for all three houses I've been buying them but we need to order some for each house"<br>
+    <strong>Tue 8:49 AM</strong> — Tamie: "I've been getting the vanilla caramel twist ones and they really smell good I would get 24 per house an oven liners"<br>
+    <strong>Tue 2:30 PM</strong> — Tamie: [Image sent]<br><br>
+    <hr style="border:none;border-top:0.5px solid var(--border);margin:10px 0">
+    <strong style="color:var(--red-text)">Action items detected:</strong><br>
+    • Get photo from Tamie of blue jacket → arrange shipping to guest<br>
+    • Order Glade vanilla caramel twist plug-in refills × 24 per house (3 houses = 72 total) + oven liners<br>
+    • Check image sent at 2:30 PM — confirm clean
+  `,
+  'Handyman Mike — Abilene group': `
+    <strong>Full thread summary — recent activity</strong><br><br>
+    <strong>Mar 23</strong> — Mike C: "Thanks Mike. You're the man. We'll inform the guests"<br>
+    <strong>Mar 24</strong> — Handyman Mike: "Pool is full...I have one gasket i will need to replace but it's cool and ready for brave people"<br>
+    <strong>Mar 24</strong> — Handyman Mike: "They were out warming up with a game of pickle ball...I'm planning on repainting the lines soon"<br>
+    <strong>Mar 26</strong> — Handyman Mike: "Someone please call me about 626 en 22nd guest tonight"<br>
+    <strong>Mar 26</strong> — Handyman Mike: "Guest wants the wifi password... Phill sent it... Thanks"<br>
+    <strong>Mar 26</strong> — Handyman Mike: "The new guests are happy and everything is in place...polite group with the USO."<br><br>
+    <strong>Mon 9:00 AM</strong> — Priority Bookkeeping: "Good morning, Mike. Just a heads up that we will no longer be managing the Mockingbird property after April 11 (when most recent guest departs). The owners decided to sell."<br><br>
+    <hr style="border:none;border-top:0.5px solid var(--border);margin:10px 0">
+    <strong style="color:var(--amber-text)">Action items detected:</strong><br>
+    • Schedule pool gasket replacement with Handyman Mike<br>
+    • Schedule pickleball line repainting<br>
+    • Plan Mockingbird wind-down before April 11 — remove from PriceLabs, notify cleaners
+  `,
+};
+
+function loadVoice() {
+  voiceData = VOICE_DATA;
+  const unread = voiceData.filter(m=>m.unread).length;
+  document.getElementById('badge-voice').textContent = unread||'0';
+  document.getElementById('ov-gv').textContent = unread;
+  document.getElementById('ov-gv-sub').textContent = voiceData.length+' threads total';
+}
+
+let voiceFilter = 'all';
+function setVoiceFilter(el, f) {
+  document.querySelectorAll('#voice-chips .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  voiceFilter = f;
+  renderVoiceFull();
+}
+
+function renderVoiceFull() {
+  const el = document.getElementById('voice-full-feed');
+  let filtered = voiceData;
+  if(voiceFilter==='unread') filtered = voiceData.filter(m=>m.unread);
+  else if(voiceFilter==='urgent') filtered = voiceData.filter(m=>m.flag==='urgent'||m.flag==='alert');
+  else if(voiceFilter!=='all') filtered = voiceData.filter(m=>m.type===voiceFilter);
+
+  let html='';
+  filtered.forEach((m,i) => {
+    const initial = m.participants.replace(/[^a-zA-Z(]/,'').charAt(0).toUpperCase()||'G';
+    const avCls = m.type==='team'?'av-amber':m.type==='vendor'?'av-green':'av-blue';
+    const flagHtml = m.flag==='urgent'?`<span class="tag tag-red">${m.flagLabel}</span>`:
+                     m.flag==='alert'?`<span class="tag tag-amber">${m.flagLabel}</span>`:
+                     m.flag==='task'?`<span class="tag tag-purple">${m.flagLabel}</span>`:'';
+    html+=`<div class="feed-item ${m.unread?'is-unread':''}" onclick="showVoiceDetail(${i})">
+      <div class="av ${avCls}">${initial}${m.unread?'<div class="unread-pip"></div>':''}</div>
+      <div class="feed-body">
+        <div><span class="feed-name">${m.participants}</span><span class="feed-time">${m.time}</span></div>
+        <div class="feed-text">${m.preview.substring(0,140)}</div>
+        <div class="feed-tags">
+          <span class="tag">Google Voice</span>
+          ${m.unread?'<span class="tag tag-red">Unread</span>':''}
+          ${flagHtml}
+          <span class="tag">${m.type}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+  el.innerHTML = html || '<div class="empty-msg">No threads match this filter.</div>';
+
+  // overview GV feed — urgent/unread only
+  const urgentFeed = voiceData.filter(m=>m.unread||m.flag==='urgent'||m.flag==='alert').slice(0,5);
+  let ov='';
+  urgentFeed.forEach((m,i) => {
+    const initial=m.participants.replace(/[^a-zA-Z(]/,'').charAt(0).toUpperCase()||'G';
+    const avCls=m.type==='team'?'av-amber':m.type==='vendor'?'av-green':'av-blue';
+    const flagHtml=m.flag==='urgent'?`<span class="tag tag-red">${m.flagLabel}</span>`:m.flag==='alert'?`<span class="tag tag-amber">${m.flagLabel}</span>`:m.flag==='task'?`<span class="tag tag-purple">${m.flagLabel}</span>`:'';
+    ov+=`<div class="feed-item ${m.unread?'is-unread':''}">
+      <div class="av ${avCls}">${initial}${m.unread?'<div class="unread-pip"></div>':''}</div>
+      <div class="feed-body">
+        <div><span class="feed-name">${m.participants}</span><span class="feed-time">${m.time}</span></div>
+        <div class="feed-text">${m.preview.substring(0,120)}</div>
+        <div class="feed-tags">${m.unread?'<span class="tag tag-red">Unread</span>':''} ${flagHtml}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('ov-gv-feed').innerHTML = `<div class="feed" style="max-height:340px;overflow-y:auto;">${ov||'<div class="empty-msg">No urgent items.</div>'}</div>`;
+}
+
+function showVoiceDetail(idx) {
+  const m = voiceData[idx];
+  if(!m) return;
+  const detail = VOICE_DETAIL[m.participants] || `<strong>${m.participants}</strong><br><br>${m.preview}<br><br><span style="color:var(--text3);font-size:11px;">Full thread detail not available for this thread. Click into Google Voice to view.</span>`;
+  document.getElementById('voice-detail').innerHTML = detail;
+}
+
+// ── PriceLabs ─────────────────────────────────────────────
+const PL = [
+  {name:'958 Meynig Dr',market:'Crystal Beach',br:3,base:160,max:220,occ7:43,occ30:60,occ60:47,revYTD:10188,adrNext:291},
+  {name:'2609 Rountree',market:'Abilene',br:5,base:214,max:304,occ7:86,occ30:97,occ60:97,revYTD:21493,adrNext:235},
+  {name:'3042 Delaware',market:'Abilene',br:3,base:194,max:275,occ7:71,occ30:57,occ60:65,revYTD:15924,adrNext:214},
+  {name:'1733 N Mockingbird',market:'Abilene',br:3,base:184,max:210,occ7:100,occ30:100,occ60:100,revYTD:14393,adrNext:188,note:'Offboarding Apr 11'},
+  {name:'1773 Redfish Ln',market:'Crystal Beach',br:4,base:214,max:260,occ7:57,occ30:27,occ60:20,revYTD:5436,adrNext:355,note:'Fwd bookings low'},
+  {name:'1785 Redfish Ln',market:'Crystal Beach',br:2,base:154,max:175,occ7:43,occ30:33,occ60:37,revYTD:3462,adrNext:183},
+  {name:'2130 Russell Ave',market:'Abilene',br:3,base:194,max:255,occ7:71,occ30:17,occ60:57,revYTD:13862,adrNext:171},
+  {name:'523 Ridgewood Ave',market:'Gainesville GA',br:2,base:144,max:205,occ7:43,occ30:30,occ60:40,revYTD:3358,adrNext:179},
+  {name:'170 Williamsburg Ct',market:'Highlands NC',br:3,base:209,max:365,occ7:86,occ30:30,occ60:28,revYTD:1743,adrNext:238},
+  {name:'520 Ridgewood Ave',market:'Gainesville GA',br:2,base:149,max:170,occ7:29,occ30:13,occ60:7,revYTD:0,adrNext:0,note:'$0 rev — investigate'},
+  {name:'157 Browning',market:'Abilene',br:3,base:174,max:245,occ7:86,occ30:97,occ60:98,revYTD:3797,adrNext:179},
+  {name:'626 E North 22nd',market:'Abilene',br:4,base:185,max:410,occ7:43,occ30:17,occ60:57,revYTD:1440,adrNext:224,note:'Low occ — new listing'},
+  {name:'2130½ Russell Ave',market:'Abilene',br:1,base:104,max:155,occ7:100,occ30:87,occ60:82,revYTD:36496,adrNext:96},
+];
+
+function occBar(pct) {
+  const color = pct>=70?'#1D9E75':pct>=40?'#EF9F27':'#E24B4A';
+  return `<div class="occ-cell"><div class="occ-bar-wrap"><div class="occ-bar-fill" style="width:${pct}%;background:${color}"></div></div>${pct}%</div>`;
+}
+function sortPL(key) {
+  if(plSortKey===key) plSortDir*=-1; else { plSortKey=key; plSortDir=-1; }
+  renderPL();
+}
+function renderPL() {
+  const sorted = [...PL].sort((a,b)=>{
+    const av=a[plSortKey]??'', bv=b[plSortKey]??'';
+    return typeof av==='number'?(av-bv)*plSortDir:String(av).localeCompare(String(bv))*plSortDir;
+  });
+  document.getElementById('pl-tbody').innerHTML = sorted.map(p=>`<tr>
+    <td>
+      <div class="pl-prop-name">${p.name}${p.note?`<span class="pl-flag ${p.note.includes('Offboard')?'tag-red tag':'tag-amber tag'}">${p.note}</span>`:''}</div>
+      <div class="pl-market">${p.market}</div>
+    </td>
+    <td>${p.br}</td>
+    <td>$${p.base}</td>
+    <td>$${p.max}</td>
+    <td>${occBar(p.occ7)}</td>
+    <td>${occBar(p.occ30)}</td>
+    <td>${occBar(p.occ60)}</td>
+    <td>${fmt$(p.revYTD)}</td>
+    <td>${p.adrNext?'$'+p.adrNext:'—'}</td>
+  </tr>`).join('');
+}
+
+// ── To-Do ────────────────────────────────────────────────
+function initTodos() {
+  todos = [
+    {id:1,text:'🚨 Mockingbird offboarding — owners selling, last guest Apr 11. Plan wind-down.',assign:'p',prio:'high',due:'This week',done:false,source:'GV'},
+    {id:2,text:'Furnished Finder lead from shelaine711 — new booking request, unreviewed. Check FF dashboard.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:3,text:'1773 Redfish lost item — guest left blue down jacket. Tamie has it. Get photo + arrange shipping.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:4,text:'Order Glade plug-in refills (vanilla caramel twist, 24/house × 3 CB properties) + oven liners.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:5,text:'Check Tamie 2:30 PM photo — confirm clean house.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:6,text:'Change WiFi password at 626 EN house in Hospitable check-in message → HomeAwayFromHome',assign:'v',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:7,text:'Pool gasket needs replacing — Abilene property (coordinate with Handyman Mike)',assign:'m',prio:'med',due:'This week',done:false,source:'GV'},
+    {id:8,text:'Pickleball court lines need repainting — Handyman Mike flagged',assign:'m',prio:'low',due:'This week',done:false,source:'GV'},
+    {id:9,text:'Follow up with Ari (construction co.) — long-term Abilene stay inquiry, wants property tour',assign:'p',prio:'med',due:'This week',done:false,source:'GV'},
+    {id:10,text:'Review PriceLabs rate adjustments — especially 1773 Redfish (forward bookings dropping)',assign:'p',prio:'med',due:'Today',done:false,source:null},
+    {id:11,text:'Update listing calendars for owner holds — next 30 days',assign:'v',prio:'med',due:'This week',done:false,source:null},
+    {id:12,text:'Pull AirDNA comp report — Abilene Q2 pricing strategy',assign:'p',prio:'low',due:'This week',done:false,source:null},
+    {id:13,text:'Investigate 520 Ridgewood Ave (Gainesville) — $0 rev YTD, 7% occ 60N',assign:'p',prio:'med',due:'This week',done:false,source:'PL'},
+  ];
+  renderAllTodos(); updateBadgeTodo();
+}
+
+function renderAllTodos() {
+  const aFilter = document.getElementById('todo-filter-assign')?.value||'all';
+  const pFilter = document.getElementById('todo-filter-prio')?.value||'all';
+  let list = todos.filter(t=>{
+    if(aFilter!=='all'&&t.assign!==aFilter) return false;
+    if(pFilter!=='all'&&t.prio!==pFilter) return false;
+    return true;
+  });
+  const aLabel={v:'Victoria',m:'Michalia',p:'Pat / Mike'};
+  const aCls={v:'a-v',m:'a-m',p:'a-p'};
+  document.getElementById('todo-open-count').textContent = '· '+list.filter(t=>!t.done).length+' open, '+list.filter(t=>t.done).length+' done';
+  document.getElementById('todo-full-list').innerHTML = list.map(t=>`
+    <div class="todo-item ${t.done?'done-item':''}">
+      <div class="prio prio-${t.prio}"></div>
+      <div class="chk ${t.done?'done':''}" onclick="toggleTodo(${t.id})"></div>
+      <div class="todo-body">
+        <div class="todo-text ${t.done?'done':''}">${t.text}</div>
+        <div class="todo-foot">
+          <span class="assignee ${aCls[t.assign]}">${aLabel[t.assign]}</span>
+          <span class="due-tag">${t.due}</span>
+          ${t.source?`<span class="source-tag">${t.source}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  // by-member summary
+  const members = [{k:'m',n:'Michalia',cls:'a-m'},{k:'v',n:'Victoria',cls:'a-v'},{k:'p',n:'Pat / Mike',cls:'a-p'}];
+  document.getElementById('todo-by-member').innerHTML = members.map(m=>{
+    const open = todos.filter(t=>!t.done&&t.assign===m.k).length;
+    const done = todos.filter(t=>t.done&&t.assign===m.k).length;
+    return `<div style="display:flex;align-items:center;gap:10px;">
+      <span class="assignee ${m.cls}" style="font-size:12px;padding:3px 10px;">${m.n}</span>
+      <div style="flex:1;background:var(--bg2);border-radius:20px;height:6px;overflow:hidden;">
+        <div style="width:${done+open>0?Math.round(done/(done+open)*100):0}%;height:100%;background:var(--green);border-radius:20px;"></div>
+      </div>
+      <span style="font-size:11px;color:var(--text2);">${open} open</span>
+    </div>`;
+  }).join('');
+
+  updateBadgeTodo();
+  renderOverviewTodos();
+}
+
+function renderOverviewTodos() {
+  const topTodos = todos.filter(t=>!t.done&&t.prio==='high').slice(0,5);
+  const aLabel={v:'Victoria',m:'Michalia',p:'Pat / Mike'};
+  const aCls={v:'a-v',m:'a-m',p:'a-p'};
+  document.getElementById('ov-todo-preview').innerHTML = topTodos.map(t=>`
+    <div class="todo-item">
+      <div class="prio prio-${t.prio}"></div>
+      <div class="chk ${t.done?'done':''}" onclick="toggleTodo(${t.id})"></div>
+      <div class="todo-body">
+        <div class="todo-text">${t.text}</div>
+        <div class="todo-foot">
+          <span class="assignee ${aCls[t.assign]}">${aLabel[t.assign]}</span>
+          <span class="due-tag">${t.due}</span>
+          ${t.source?`<span class="source-tag">${t.source}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('') || '<div class="empty-msg" style="font-size:11px;">No high-priority tasks. Nice work!</div>';
+}
+
+function toggleTodo(id) {
+  const t = todos.find(t=>t.id===id);
+  if(t) { t.done=!t.done; renderAllTodos(); }
+}
+function updateBadgeTodo() {
+  const open = todos.filter(t=>!t.done).length;
+  document.getElementById('badge-todo').textContent = open;
+  document.getElementById('ov-tasks').textContent = open;
+  document.getElementById('ov-tasks-sub').textContent = todos.filter(t=>!t.done&&t.prio==='high').length+' high priority';
+}
+function addTask() {
+  const text = document.getElementById('t-text').value.trim();
+  if(!text) return;
+  todos.push({id:++nextTodoId,text,assign:document.getElementById('t-assign').value,prio:document.getElementById('t-prio').value,due:document.getElementById('t-due').value,done:false,source:null});
+  document.getElementById('t-text').value='';
+  closeModal('task-modal'); renderAllTodos();
+}
+
+// ── Quick copy ────────────────────────────────────────────
+function copyMsg(who) {
+  const name = who==='m'?'Michalia':'Victoria';
+  const tasks = todos.filter(t=>!t.done&&t.assign===who).map(t=>`• ${t.text} (${t.due})`).join('\n')||'• No tasks assigned';
+  navigator.clipboard.writeText(`Hi ${name} —\n\nPriorities for today:\n${tasks}\n\n— Mike`).then(()=>toast('📋','Copied','Message for '+name+' copied to clipboard'));
+}
+function copyEOD() {
+  const open = todos.filter(t=>!t.done).map(t=>`• [${t.assign.toUpperCase()}] ${t.text}`).join('\n')||'• None';
+  const gvU = voiceData.filter(m=>m.unread).map(m=>`• ${m.participants}: "${m.preview.substring(0,60)}..."`).join('\n')||'• None';
+  const text = `Pat —\n\nEOD ${now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}.\n\nGV UNREAD\n${gvU}\n\nOPEN TASKS\n${open}\n\n— Mike`;
+  navigator.clipboard.writeText(text).then(()=>toast('📋','Copied','EOD summary copied'));
+}
+
+// ── Team Chat ─────────────────────────────────────────────
+function loadChatHistory() {
+  try { chatMessages = JSON.parse(localStorage.getItem(LS_CHAT)||'{}'); }
+  catch(e) { chatMessages = {}; }
+}
+function saveChatHistory() {
+  try { localStorage.setItem(LS_CHAT, JSON.stringify(chatMessages)); } catch(e){}
+}
+function loginAs(name) {
+  chatUser = name;
+  const el = document.getElementById('chat-logged-in-as');
+  if(el) el.textContent = name ? 'Logged in as '+name : '';
+  if(name) {
+    document.getElementById('chat-not-logged').style.display='none';
+    document.getElementById('chat-messages').style.display='flex';
+    document.getElementById('chat-input-row').style.display='flex';
+    document.getElementById('chat-textarea').placeholder = `Message #${chatChannel} as ${name}...`;
+    // Add join message
+    addSystemMessage(`${name} joined #${chatChannel}`);
+    renderChat();
+  } else {
+    document.getElementById('chat-not-logged').style.display='flex';
+    document.getElementById('chat-messages').style.display='none';
+    document.getElementById('chat-input-row').style.display='none';
+  }
+}
+function setChannel(ch) {
+  chatChannel = ch;
+  document.querySelectorAll('.online-member[id^=ch-]').forEach(el=>el.classList.remove('active-channel'));
+  const el = document.getElementById('ch-'+ch);
+  if(el) el.classList.add('active-channel');
+  const titles = {team:'team-general',ops:'ops-daily',crystal:'crystal-beach',abilene:'abilene'};
+  const subs = {team:'CoHostTEXAS team · All members',ops:'Daily operations & logistics',crystal:'Crystal Beach properties',abilene:'Abilene properties'};
+  document.getElementById('chat-hd-title').textContent = '#'+(titles[ch]||ch);
+  document.getElementById('chat-hd-sub').textContent = subs[ch]||ch;
+  if(document.getElementById('chat-textarea'))
+    document.getElementById('chat-textarea').placeholder = `Message #${titles[ch]||ch}...`;
+  renderChat();
+}
+function addSystemMessage(text) {
+  if(!chatMessages[chatChannel]) chatMessages[chatChannel]=[];
+  chatMessages[chatChannel].push({type:'system',text,ts:Date.now()});
+  saveChatHistory();
+}
+function sendChat() {
+  if(!chatUser) { alert('Please select your name first.'); return; }
+  const ta = document.getElementById('chat-textarea');
+  const text = ta.value.trim();
+  if(!text) return;
+  if(!chatMessages[chatChannel]) chatMessages[chatChannel]=[];
+  const msg = {type:'msg',user:chatUser,text,ts:Date.now()};
+  chatMessages[chatChannel].push(msg);
+  saveChatHistory();
+  ta.value=''; ta.style.height='auto';
+  renderChat();
+  // Notify if not on chat tab
+  const chatTabActive = document.getElementById('tab-chat').classList.contains('active');
+  if(!chatTabActive) {
+    unreadChat++;
+    updateChatBadge();
+    toast('💬','New message in #'+chatChannel,`${chatUser}: ${text.substring(0,60)}`,()=>switchTab('chat',document.querySelector('[data-tab=chat]')));
+  }
+}
+function updateChatBadge() {
+  const badge = document.getElementById('badge-chat');
+  const ovChat = document.getElementById('ov-chat');
+  if(unreadChat>0) {
+    badge.textContent = unreadChat; badge.style.display='flex';
+    if(ovChat) { ovChat.textContent=unreadChat; document.getElementById('ov-chat-sub').textContent='Unread messages'; }
+  } else {
+    badge.style.display='none';
+    if(ovChat) { ovChat.textContent=chatMessages[chatChannel]?.length||'0'; document.getElementById('ov-chat-sub').textContent='Messages in #'+chatChannel; }
+  }
+}
+function renderChat() {
+  const el = document.getElementById('chat-messages');
+  if(!el||el.style.display==='none') return;
+  const msgs = chatMessages[chatChannel]||[];
+  if(!msgs.length) {
+    el.innerHTML='<div style="text-align:center;padding:40px;font-size:12px;color:var(--text3);">No messages yet. Start the conversation!</div>';
+    return;
+  }
+  let html='';
+  let lastDate='';
+  msgs.forEach(m => {
+    const d = new Date(m.ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    if(d!==lastDate) {
+      html+=`<div class="msg-date-divider"><span>${d}</span></div>`;
+      lastDate=d;
+    }
+    if(m.type==='system') {
+      html+=`<div style="text-align:center;font-size:10px;color:var(--text3);padding:4px 0;">${m.text}</div>`;
+      return;
+    }
+    const isOwn = m.user===chatUser;
+    const tc = TEAM_COLORS[m.user]||{bg:'var(--bg3)',text:'var(--text2)',initials:'??'};
+    const time = new Date(m.ts).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    html+=`<div class="msg-row ${isOwn?'own':''}">
+      <div class="msg-av" style="background:${tc.bg};color:${tc.text};">${tc.initials}</div>
+      <div class="msg-bubble-wrap">
+        ${!isOwn?`<div class="msg-meta">${m.user} · ${time}</div>`:''}
+        <div class="msg-bubble ${isOwn?'own':'them'}">${m.text.replace(/\n/g,'<br>')}</div>
+        ${isOwn?`<div class="msg-meta" style="text-align:right;margin-top:2px;">${time}</div>`:''}
+      </div>
+    </div>`;
+  });
+  el.innerHTML=html;
+  el.scrollTop=el.scrollHeight;
+  // update ov-chat count
+  document.getElementById('ov-chat').textContent = msgs.filter(m=>m.type==='msg').length;
+}
+
+// ── Demo mode loaders ──────────────────────────────────────
+function loadDemo() {
+  document.getElementById('h-msgs').textContent='—';
+  document.getElementById('h-res').textContent='—';
+  document.getElementById('h-ci').textContent='—';
+  document.getElementById('hosp-feed').innerHTML='<div class="empty-msg">Connect Google Sheets to see Hospitable feed.</div>';
+  document.getElementById('ov-hosp-feed').innerHTML='<div class="empty-msg">Connect Google Sheets.</div>';
+  document.getElementById('hosp-msgs').innerHTML='<div class="empty-msg">Connect Google Sheets.</div>';
+  document.getElementById('hosp-res').innerHTML='<div class="empty-msg">Connect Google Sheets.</div>';
+  document.getElementById('ov-hosp').textContent='—';
+  document.getElementById('ov-hosp-sub').textContent='Demo mode';
+  document.getElementById('badge-hosp').textContent='—';
+}
+
+// ── Overview update ────────────────────────────────────────
+function updateOverview() {
+  updateBadgeTodo();
+  updateChatBadge();
+}
+
+// ── Refresh all ────────────────────────────────────────────
+async function refreshAll() {
+  const btn = document.getElementById('refresh-btn');
+  if(btn) { btn.textContent='↻'; btn.style.opacity='.5'; }
+  cdSecs = cdTotal;
+  loadVoice(); renderVoiceFull();
+  if(!DEMO && SCRIPT_URL) {
+    await Promise.all([loadFeed(), loadMessages(), loadReservations()]);
+  }
+  updateOverview();
+  if(btn) setTimeout(()=>{ btn.textContent='↺'; btn.style.opacity='1'; }, 600);
+}
+
+
+// ── Pricing Analyst ──────────────────────────────────────
+const ANALYST_CONTEXT = `You are a senior short-term rental revenue analyst with 15+ years experience managing vacation rental portfolios across beach, mountain, and urban markets. You speak directly and practically — no fluff, no hedging, concrete numbers and actionable steps.
+
+COHOSTTEXAS PORTFOLIO DATA (live from PriceLabs, March 31 2026):
+Property | Market | BR | Base | Max | Occ 7N | Occ 30N | Occ 60N | Rev YTD | ADR Next
+958 Meynig Dr | Crystal Beach TX | 3BR | $160 | $220 | 43% | 60% | 47% | $10,188 | $291
+2609 Rountree | Abilene TX | 5BR | $214 | $304 | 86% | 97% | 97% | $21,493 | $235
+3042 Delaware | Abilene TX | 3BR | $194 | $275 | 71% | 57% | 65% | $15,924 | $214
+1733 N Mockingbird | Abilene TX | 3BR | $184 | $210 | 100% | 100% | 100% | $14,393 | $188 — OFFBOARDING Apr 11
+1773 Redfish Ln | Crystal Beach TX | 4BR | $214 | $260 | 57% | 27% | 20% | $5,436 | $355
+1785 Redfish Ln | Crystal Beach TX | 2BR | $154 | $175 | 43% | 33% | 37% | $3,462 | $183
+2130 Russell Ave | Abilene TX | 3BR | $194 | $255 | 71% | 17% | 57% | $13,862 | $171
+523 Ridgewood Ave | Gainesville GA | 2BR | $144 | $205 | 43% | 30% | 40% | $3,358 | $179
+170 Williamsburg Ct | Highlands NC | 3BR | $209 | $365 | 86% | 30% | 28% | $1,743 | $238
+520 Ridgewood Ave | Gainesville GA | 2BR | $149 | $170 | 29% | 13% | 7% | $0 | $0 — ZERO REVENUE
+157 Browning | Abilene TX (Tuscola) | 3BR | $174 | $245 | 86% | 97% | 98% | $3,797 | $179
+626 E North 22nd | Abilene TX | 4BR | $185 | $410 | 43% | 17% | 57% | $1,440 | $224 — NEW LISTING
+2130.5 Russell Ave | Abilene TX | 1BR | $104 | $155 | 100% | 87% | 82% | $36,496 | $96
+
+NOTE: Min prices are NOT SET on any listing (shows as "Not set" in PriceLabs — this is a critical gap).
+
+KEY MARKET INTELLIGENCE:
+CRYSTAL BEACH / BOLIVAR PENINSULA TX: Peak season May–Sep. Texas Crab Festival (May, 8,000+ attendees). Jeep Weekend. Golf Cart Poker Run. Jane Long Festival (Oct). Mardi Gras (Feb). Easter Sunrise service. Spring Break huge. Ferry from Galveston is the only access — drives demand concentration. Median comp ADR $317–355 suggesting CoHostTEXAS underpriced on beach season. Forward booking pace is the main concern for 1773 Redfish (57%→27%→20% declining arc).
+
+ABILENE TX: West Texas Fair & Rodeo (September, 10 days, Taylor County Expo Center — massive demand driver). ACU Wildcats games (Moody Coliseum). Children's Art & Literacy Festival. Rock the Block. Clear Fork Cook-Off. Bohemian Queen concert Apr 25-26 (Paramount). Sesame Street Live Apr 18. Monthly ArtWalk (2nd Thursday). Storybook Capital of America events. USO group travel (confirmed CoHostTEXAS guest). Strong corporate/construction crew demand (Amir inquiry, Ari construction company). 2130.5 Russell Ave has extraordinary $36.5K YTD at 1BR — possible mid-term corporate play. 2130 Russell Ave 30N occ dropped to 17% — anomaly to investigate.
+
+GAINESVILLE GA / LAKE LANIER: 7.5 million visitors/year to Lake Lanier. 2026 NCAA Women's Rowing Championships hosted here (June 2026) — MAJOR event. Spring Chicken Festival. Mule Camp Market Festival. Food Truck Fridays at Olympic Park all summer. 45-min from Atlanta — huge weekend drive market. Competing properties have docks, hot tubs, game rooms, kayaks — amenity war. 520 Ridgewood Ave has $0 revenue — either blocked calendar, new listing, or pricing too high. Market ADR for 2BR comps: $144–$205. Market occ avg 48%.
+
+HIGHLANDS NC: Median market occ 38%, top 25% hits 55%+. Peak July (57.8% occ, $420 ADR), lowest February ($358 ADR, 26% occ). Only 329 active listings — small tight market. REGULATORY RISK: Highlands NC is phasing out non-owner-occupied STRs by September 2027. Grandfathered properties still operational. Revenue potential $1,743 YTD is very low for a 3BR at $209–$365 — listing is dramatically underperforming vs. market ($8,171/mo peak potential). 30N and 60N occ at 30%/28% suggests listing quality or calendar issues.
+
+INDUSTRY BENCHMARKS 2026:
+- Min prices should always be set — protects against algorithm errors and last-minute distress pricing
+- Dynamic min stays: 3-night minimum summer, drop to 2-night for off-peak orphan filling
+- Booking windows shrinking 9–12% — set last-minute discounts to "market-based" in PriceLabs
+- Properties with 5-star ratings command measurably higher ADR — guest experience = pricing power
+- Listing quality is now a direct revenue driver — photos, amenities, keywords matter for algorithm surfacing
+- Avoid panic discounting — if market is slow AND your comp set is slow, wait; if you're lagging the market, act
+- Target: 70%+ occupancy = healthy; below 50% 30N with no event explanation = pricing or listing problem`;
+
+const ANALYST_QUICK_ANSWERS = {
+  struggling: null, // will call API
+  crystal: null,
+  abilene: null,
+  gainesville: null,
+  highlands: null,
+  '520ridgewood': null,
+  '1773redfish': null,
+  '626north22': null,
+  minprice: null,
+  events: null,
+  seasonality: null,
+  listings: null,
+  midterm: null,
+};
+
+const QUICK_PROMPTS = {
+  struggling: "Based on the PriceLabs data, which properties need the most urgent pricing and strategy attention? Rank them by severity and give me the top 3 most impactful fixes I can make today.",
+  crystal: "Give me a complete Crystal Beach / Bolivar Peninsula pricing strategy for all three of my properties there (958 Meynig, 1773 Redfish, 1785 Redfish). Include specific rate recommendations by season, event pricing windows, minimum stay rules, and what's causing 1773 Redfish's forward booking decline.",
+  abilene: "Give me a complete Abilene portfolio strategy across all 7 properties. Which are performing vs. underperforming? What's the 2130 Russell Ave 17% occ 30N about? What should I do about 2130.5 Russell Ave and its extraordinary $36K YTD revenue? What events should I be blocking premium rates for?",
+  gainesville: "Deep dive on Gainesville GA. What's the deal with 520 Ridgewood having $0 revenue? What's the strategy for both Ridgewood properties given the Lake Lanier market, the 2026 NCAA Women's Rowing Championships in June, and the Atlanta drive market?",
+  highlands: "Highlands NC analysis. 170 Williamsburg Ct has only $1,743 YTD on a 3BR that could be getting $8,171/month in peak. What's wrong and how do I fix it? Also address the 2027 STR phaseout risk — what should I be doing now?",
+  '520ridgewood': "520 Ridgewood Ave in Gainesville has $0 revenue YTD and 7% occ 60N. Walk me through the possible causes and the exact steps to diagnose and fix this.",
+  '1773redfish': "1773 Redfish Ln in Crystal Beach has a very concerning forward booking trend: 57% last week, 27% next 30 nights, 20% next 60 nights. That's a steep decline. What's causing it and what do I do?",
+  '626north22': "626 E North 22nd in Abilene is a new listing with 17% occ 30N and $1,440 YTD. It has a max of $410 which is very high. Give me a new listing ramp-up strategy.",
+  minprice: "None of my listings have minimum prices set in PriceLabs. This was flagged as a critical gap. Explain why this matters, what risks it creates, and give me specific minimum price recommendations for each market and property type.",
+  events: "Based on the event calendar for all my markets — Abilene, Crystal Beach, Gainesville, and Highlands — which dates should I manually block rate increases in PriceLabs right now? Give me a specific action plan.",
+  seasonality: "Build me a month-by-month seasonal pricing calendar for each of my four markets. When should rates be highest, when should I drop minimums to fill orphan nights, and when should I offer longer-stay discounts?",
+  listings: "Review the listing quality issue. PriceLabs data shows 88% of listings have content problems reducing visibility. What should I audit across my listings to improve algorithm ranking and conversion rates on Airbnb and VRBO?",
+  midterm: "Should any of my properties be listed as mid-term rentals (30+ days)? 2130.5 Russell Ave has $36K YTD and 82% occ 60N. The construction crew inquiry from Ari and the Amir blocking suggest mid-term demand in Abilene. What's the strategy?"
+};
+
+let analystHistory = [];
+let analystBusy = false;
+
+function initAnalyst() {
+  document.getElementById('analyst-intro').outerHTML = `<div class="amsg" id="analyst-intro">
+    <div class="amsg-av">📊</div>
+    <div class="amsg-bubble bot">
+      I've reviewed your full PriceLabs portfolio — 13 properties across Abilene, Crystal Beach, Gainesville, and Highlands. I've pulled current event calendars, market benchmarks, and industry data for all four markets.<br><br>
+      <strong>Immediate flags:</strong><br>
+      🔴 <strong>520 Ridgewood Ave</strong> — $0 revenue, needs immediate diagnosis<br>
+      🔴 <strong>1773 Redfish Ln</strong> — forward bookings declining (57%→27%→20%)<br>
+      🟡 <strong>170 Williamsburg Ct</strong> — massively underperforming vs. Highlands market<br>
+      🟡 <strong>No minimum prices set</strong> on any listing — real risk<br>
+      🟡 <strong>2130 Russell Ave</strong> — 17% occ 30N vs 57% occ 60N is anomalous<br><br>
+      Select a question below or ask me anything about your portfolio.
+    </div>
+  </div>`;
+
+  renderPropRecs();
+}
+
+function addAnalystMessage(role, html) {
+  const convo = document.getElementById('analyst-convo');
+  const div = document.createElement('div');
+  div.className = 'amsg' + (role !== 'analyst' ? ' user' : '');
+  if (role === 'analyst') {
+    div.innerHTML = `<div class="amsg-av">📊</div><div class="amsg-bubble bot">${html}</div>`;
+  } else {
+    div.innerHTML = `<div class="amsg-av-user">Me</div><div class="amsg-bubble usr">${html}</div>`;
+  }
+  convo.appendChild(div);
+  convo.scrollTop = convo.scrollHeight;
+  return div;
+}
+
+function showTyping() {
+  const convo = document.getElementById('analyst-convo');
+  const div = document.createElement('div');
+  div.id = 'analyst-typing';
+  div.className = 'typing-wrap';
+  div.innerHTML = `<div class="amsg-av">📊</div><div class="typing-bubble"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>`;
+  convo.appendChild(div);
+  convo.scrollTop = convo.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('analyst-typing');
+  if (t) t.remove();
+}
+
+async function askAnalyst() {
+  if (analystBusy) return;
+  const sel = document.getElementById('analyst-quick');
+  const key = sel.value;
+  if (!key) return;
+
+  const prompt = QUICK_PROMPTS[key];
+  const label = sel.options[sel.selectedIndex].text;
+  sel.value = '';
+
+  addAnalystMessage('user', label);
+  analystBusy = true;
+  document.getElementById('analyst-send-btn').disabled = true;
+  showTyping();
+
+  analystHistory.push({ role: 'user', content: prompt });
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: ANALYST_CONTEXT,
+        messages: analystHistory
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Unable to get a response. Please try again.';
+    analystHistory.push({ role: 'assistant', content: text });
+
+    hideTyping();
+    // Format markdown-ish response
+    const formatted = text
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/^### (.+)$/gm, '<h4>$1</h4>')
+      .replace(/^## (.+)$/gm, '<h4>$1</h4>')
+      .replace(/^# (.+)$/gm, '<h4>$1</h4>')
+      .replace(/^\d+\.\s(.+)$/gm, '<li>$1</li>')
+      .replace(/^[-•]\s(.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>')
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n/g, '<br>')
+      .replace(/🔴/g, '<span class="rec-high">🔴</span>')
+      .replace(/🟡/g, '<span class="rec-med">🟡</span>')
+      .replace(/🟢/g, '<span class="rec-ok">🟢</span>');
+
+    addAnalystMessage('analyst', formatted);
+  } catch(e) {
+    hideTyping();
+    addAnalystMessage('analyst', `<span style="color:var(--red-text)">Error: ${e.message}. Check your connection and try again.</span>`);
+  }
+
+  analystBusy = false;
+  document.getElementById('analyst-send-btn').disabled = false;
+}
+
+// Per-property recommendation cards (static, research-backed)
+const PROP_RECS = [
+  {
+    name: '520 Ridgewood Ave — Gainesville GA', severity: 'red',
+    summary: '$0 revenue YTD · 7% occ 60N · Critical',
+    detail: `<strong>Diagnosis checklist (do these in order):</strong><br>
+    1. Check if calendar is blocked in Hospitable/Airbnb — manually blocked dates will show $0<br>
+    2. Verify listing is published and active on Airbnb and VRBO<br>
+    3. Check if minimum price in PriceLabs is set too high for market ($149 base seems OK but verify max isn't blocking dynamic pricing)<br>
+    4. Review listing photos — Lake Lanier comps with lake access, hot tubs, and game rooms dominate search<br>
+    5. Check review count and rating — new listings without reviews rank poorly<br><br>
+    <strong>If listing is live and calendar is open:</strong> Drop nightly rate to $110–$125 for next 30 days to get first bookings and reviews. Once you have 5+ reviews, bring rates back to $144. Gainesville market avg is $165 median, $102 bottom quartile.`
+  },
+  {
+    name: '1773 Redfish Ln — Crystal Beach', severity: 'red',
+    summary: 'Forward bookings collapsing: 57%→27%→20% · Act now',
+    detail: `<strong>What's happening:</strong> Last-minute bookings still coming in (57% 7N) but nobody is booking ahead. Classic sign of a pricing or listing perception problem.<br><br>
+    <strong>Immediate actions:</strong><br>
+    1. Set min price of $180/night in PriceLabs — currently "Not set" which means PriceLabs can discount to any floor<br>
+    2. Raise base price from $214 → $230 for April. Crystal Beach comps are getting $317 ADR — you're underpriced<br>
+    3. Texas Crab Festival (May) — manually set minimum $280/night for that weekend, 3-night min stay<br>
+    4. Spring Break (Apr 11–19) — set $260 minimum, 4-night minimum stay<br>
+    5. Update listing photos and description — "4BR Crystal Beach" competes on amenities. Does listing highlight beach access, outdoor space, pet-friendliness?<br>
+    6. Summer (June–August) should be $240–$320/night base — get those dates priced now before the booking window closes`
+  },
+  {
+    name: '170 Williamsburg Ct — Highlands NC', severity: 'red',
+    summary: 'Only $1,743 YTD · Market peak potential is $8,171/month',
+    detail: `<strong>Highlands market data:</strong> Median ADR $358–$420, top 25% get 55%+ occ. Your 3BR is at 30% occ 30N and 28% occ 60N — bottom quartile performance.<br><br>
+    <strong>Root cause analysis:</strong><br>
+    1. Listing quality — Highlands is a premium mountain market. Guests pay $358–$420/night and expect high-end photos, modern design, fire pit, mountain views prominently featured<br>
+    2. Are you on VRBO? Highlands guests skew older and more affluent — VRBO outperforms Airbnb there<br>
+    3. Peak months June–Sept must be priced at $280–$365. Your current base of $209 is below market<br>
+    4. <strong>Regulatory alert:</strong> Highlands NC is phasing out non-owner-occupied STRs by September 2027. If this property is grandfathered, maximize revenue NOW before 2027. Every month matters.<br>
+    5. Minimum stay: 3-night min June–Sept, 2-night for spring/fall shoulder<br>
+    6. Off-season (Nov–Mar): Drop to $180–$220 and target "remote worker winter escape" niche — Highlands is 2hr from Charlotte and Atlanta`
+  },
+  {
+    name: '626 E North 22nd — Abilene TX', severity: 'amber',
+    summary: 'New listing · 17% occ 30N · Needs ramp-up strategy',
+    detail: `<strong>New listing ramp-up protocol:</strong><br>
+    1. First 30 days: Price aggressively — set base at $140 (below $185 base) to get first 3–5 bookings fast. Reviews are the single biggest ranking factor<br>
+    2. USO and military groups: Abilene has significant military traffic. Add "military discount" to listing and tags. This is a proven demand driver based on your group history<br>
+    3. Your max is $410 — that's for Abilene's biggest events: West Texas Fair & Rodeo (September, 10 days), ACU game weekends, Expo Center events. Hold firm on those dates<br>
+    4. Min price: Set $135/night minimum immediately<br>
+    5. Handyman Mike (your vendor) helped set this up — make sure the guest experience is perfect before pushing volume. One bad review at a new listing is devastating`
+  },
+  {
+    name: '2130 Russell Ave — Abilene TX', severity: 'amber',
+    summary: '17% occ 30N but 57% occ 60N · Anomaly',
+    detail: `<strong>Pattern analysis:</strong> High 60N occ (57%) but low 30N (17%) suggests bookings exist but not in the near term — meaning either near-term dates are blocked, or there's a pricing issue for the next 30 days specifically.<br><br>
+    <strong>Check:</strong><br>
+    1. Are any dates in the next 30 days manually blocked? Confirm in Hospitable and Airbnb calendars<br>
+    2. Is min stay set too high for weekdays? A 3-night minimum will kill weekday single-night demand<br>
+    3. Are near-term prices above market? Check PriceLabs Market Dashboard for your comp set pricing in Abilene right now<br>
+    4. This property at $194 base with $13.8K YTD is one of your better Abilene performers — don't panic, but investigate the near-term gap`
+  },
+  {
+    name: '958 Meynig Dr — Crystal Beach', severity: 'amber',
+    summary: '60% occ 30N is decent but 47% occ 60N needs attention',
+    detail: `<strong>Strategy:</strong> You're at 60% for the next 30 nights which is solid for Crystal Beach heading into spring. The 47% at 60N (May–June) is the concern — those should be your peak summer months.<br><br>
+    1. Texas Crab Festival weekend in May: Set $240–$280/night, 3-night min<br>
+    2. Summer base price should be $195–$220 (currently $160 — you're underpriced for peak)<br>
+    3. Set min price at $140/night to avoid algorithm distress pricing<br>
+    4. Highlight beach access, outdoor amenities, and pet-friendliness — these drive Crystal Beach bookings<br>
+    5. ADR Next is $291 — your market is getting $371 ADR. You're leaving $80/night on the table`
+  },
+  {
+    name: '523 & 520 Ridgewood Ave — Gainesville GA', severity: 'amber',
+    summary: 'Both underperforming · NCAA Rowing Championships in June is key',
+    detail: `<strong>The June opportunity:</strong> Gainesville is hosting the 2026 NCAA Women's Rowing Championships at Lake Lanier Olympic Park. This is a major multi-day event that will drive hotel and STR demand significantly. Both Ridgewood properties should be priced at $195–$250/night for that week with a 3-night minimum.<br><br>
+    <strong>Summer strategy:</strong> Lake Lanier sees 7.5 million visitors/year. Both are 2BR — position them as "Atlanta weekend escape" for couples and small families. Add language about proximity to Lake Lanier, wineries, and Atlanta (57 miles).<br><br>
+    <strong>For 523 Ridgewood</strong> (your functioning listing): 30% occ 30N is below the 48% market avg. Drop to $130–$135 for May to build reviews, then bring to $155–$175 for summer.`
+  },
+  {
+    name: '2609 Rountree — Abilene TX', severity: 'green',
+    summary: '97% occ · $21.5K YTD · Top performer — protect pricing power',
+    detail: `<strong>This is your best property.</strong> 97% occ at 30N and 60N means you're not leaving much on the table, but you might be underpriced for peak events.<br><br>
+    1. West Texas Fair & Rodeo (September): A 5BR should be at $350–$420/night for those 10 days. Set it manually in PriceLabs<br>
+    2. ACU game weekends: $280–$320/night, 2-night min<br>
+    3. Your next ADR is $235 but historical ADR was $346 — watch that the drop isn't a pricing issue<br>
+    4. At 5BR you capture group travelers. Make sure listing highlights group amenities. USO groups, reunions, extended family stays are your target<br>
+    5. Set min price: $175/night to protect against distress pricing`
+  },
+];
+
+function renderPropRecs() {
+  const list = document.getElementById('prop-rec-list');
+  if (!list) return;
+  list.innerHTML = PROP_RECS.map((r, i) => {
+    const sevCls = r.severity==='red'?'strat-sev-r':r.severity==='amber'?'strat-sev-a':'strat-sev-g';
+    return `<div class="strat-card">
+      <div class="strat-card-hd" onclick="togglePropRec(${i})">
+        <div class="strat-sev ${sevCls}"></div>
+        <div class="strat-text">
+          <div class="strat-name">${r.name}</div>
+          <div class="strat-sum">${r.summary}</div>
+        </div>
+        <div class="strat-chevron" id="prec-arrow-${i}">▶</div>
+      </div>
+      <div class="strat-body" id="prec-body-${i}">${r.detail}</div>
+    </div>`;
+  }).join('');
+}
+
+function togglePropRec(i) {
+  const body = document.getElementById('prec-body-'+i);
+  const arrow = document.getElementById('prec-arrow-'+i);
+  if (!body) return;
+  const isOpen = body.classList.toggle('open');
+  arrow.classList.toggle('open', isOpen);
+}
+
+// (analyst init is handled inside switchTab below)
+
+// ── Boot ──────────────────────────────────────────────────
+initTodos();
+loadVoice();
+renderVoiceFull();
+renderPL();
+loadChatHistory();
+renderChat();
+updateOverview();
+
+if(SCRIPT_URL && !DEMO) refreshAll();
+</script>
+</body>
+</html>
