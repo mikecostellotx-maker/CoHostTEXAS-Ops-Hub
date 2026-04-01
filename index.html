@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CoHostTEXAS — Ops Hub</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ffffff; --bg2: #f6f5f2; --bg3: #eeedea;
+  --text: #181816; --text2: #65635e; --text3: #9b9893;
+  --border: rgba(0,0,0,0.09); --border2: rgba(0,0,0,0.16);
+  --green: #1D9E75; --green-bg: #e1f5ee; --green-text: #085041;
+  --amber: #EF9F27; --amber-bg: #faeeda; --amber-text: #633806;
+  --red: #E24B4A; --red-bg: #fcebeb; --red-text: #791F1F;
+  --blue: #1a6fc4; --blue-bg: #e6f1fb; --blue-text: #0c447c;
+  --purple-bg: #eeedfe; --purple-text: #3c3489;
+  --r: 8px; --rl: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18181a; --bg2: #222224; --bg3: #2a2a2c;
+    --text: #f0eeea; --text2: #a8a5a0; --text3: #68655f;
+    --border: rgba(255,255,255,0.09); --border2: rgba(255,255,255,0.16);
+    --green-bg: #0a2e22; --green-text: #5dcaa5;
+    --amber-bg: #2c1e06; --amber-text: #f5c775;
+    --red-bg: #2c0e0e; --red-text: #f09090;
+    --blue-bg: #061828; --blue-text: #80b4eb;
+    --purple-bg: #12102c; --purple-text: #aeaae8;
+  }
+}
+
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; font-size: 14px; overflow-x: hidden; }
+
+/* ─── TOPBAR ─────────────────────────────────────────────── */
+.topbar {
+  background: var(--bg); border-bottom: 0.5px solid var(--border);
+  padding: 0 20px; display: flex; align-items: center; gap: 16px;
+  position: sticky; top: 0; z-index: 100; height: 52px;
+}
+.brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+.brand-name { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+.brand-sub { font-size: 11px; color: var(--text3); }
+
+/* ─── TAB NAV ────────────────────────────────────────────── */
+.tab-nav { display: flex; align-items: center; gap: 1px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 14px; height: 52px; font-size: 12px; font-weight: 500;
+  color: var(--text2); cursor: pointer; border: none; background: none;
+  border-bottom: 2px solid transparent; white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s; position: relative;
+  flex-shrink: 0;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--text); border-bottom-color: var(--green); }
+.tab-badge {
+  min-width: 16px; height: 16px; border-radius: 8px;
+  background: var(--red); color: white; font-size: 9px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; padding: 0 4px;
+}
+.tab-badge.amber { background: var(--amber); }
+.tab-badge.green { background: var(--green); }
+
+/* topbar right */
+.topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.live-pill { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); background: var(--bg2); border: 0.5px solid var(--border); border-radius: 20px; padding: 3px 9px; }
+.live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+.refresh-ctl { display: flex; align-items: center; gap: 4px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r); padding: 3px 4px 3px 8px; }
+.refresh-ctl span { font-size: 11px; color: var(--text2); min-width: 48px; }
+.refresh-ctl select { font-size: 11px; border: none; background: transparent; color: var(--text2); cursor: pointer; outline: none; }
+.btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-size: 11px; cursor: pointer; transition: background .15s; white-space: nowrap; }
+.btn:hover { background: var(--bg2); }
+.btn-sm { padding: 3px 8px; font-size: 11px; }
+.btn-primary { background: var(--green); color: white; border-color: var(--green); }
+.btn-primary:hover { background: #17845f; }
+
+/* ─── CONTENT AREA ───────────────────────────────────────── */
+.tab-content { display: none; padding: 16px 20px; max-width: 1600px; margin: 0 auto; }
+.tab-content.active { display: block; }
+
+/* ─── SHARED PANEL ───────────────────────────────────────── */
+.panel { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; }
+.panel-hd { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 8px; border-bottom: 0.5px solid var(--border); background: var(--bg2); }
+.panel-title { font-size: 10px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .09em; }
+.reload-btn { font-size: 11px; color: var(--text3); cursor: pointer; padding: 2px 5px; border-radius: 4px; }
+.reload-btn:hover { color: var(--text); background: var(--bg3); }
+
+/* ─── STATS CARDS ────────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-card { background: var(--bg); border-radius: var(--r); padding: 12px 14px; border: 0.5px solid var(--border); cursor: default; }
+.stat-card.clickable { cursor: pointer; }
+.stat-card.clickable:hover { border-color: var(--border2); }
+.stat-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 700; }
+.stat-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+.stat-alert { color: var(--red); }
+.stat-warn  { color: var(--amber); }
+.stat-good  { color: var(--green); }
+
+/* ─── ALERT BANNER ───────────────────────────────────────── */
+.alert-banner { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: var(--r); margin-bottom: 10px; font-size: 12px; line-height: 1.5; }
+.alert-banner.red   { background: var(--red-bg);   color: var(--red-text);   border: 0.5px solid rgba(226,75,74,.2); }
+.alert-banner.amber { background: var(--amber-bg); color: var(--amber-text); border: 0.5px solid rgba(239,159,39,.2); }
+.alert-banner.green { background: var(--green-bg); color: var(--green-text); border: 0.5px solid rgba(29,158,117,.2); }
+.alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+.alert-dismiss { margin-left: auto; font-size: 16px; cursor: pointer; opacity: .5; flex-shrink: 0; }
+.alert-dismiss:hover { opacity: 1; }
+
+/* ─── GRID LAYOUTS ───────────────────────────────────────── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.g-left { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 14px; }
+
+/* ─── FEED ───────────────────────────────────────────────── */
+.feed { overflow-y: auto; }
+.feed-item { display: flex; gap: 10px; padding: 10px 14px; border-bottom: 0.5px solid var(--border); cursor: default; transition: background .1s; }
+.feed-item:hover { background: var(--bg2); }
+.feed-item:last-child { border-bottom: none; }
+.feed-item.is-unread { background: var(--blue-bg); }
+.feed-item.is-unread:hover { filter: brightness(0.97); }
+.av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; margin-top: 1px; position: relative; }
+.av-blue   { background: var(--blue-bg);   color: var(--blue-text); }
+.av-green  { background: var(--green-bg);  color: var(--green-text); }
+.av-amber  { background: var(--amber-bg);  color: var(--amber-text); }
+.av-red    { background: var(--red-bg);    color: var(--red-text); }
+.av-purple { background: var(--purple-bg); color: var(--purple-text); }
+.av-gray   { background: var(--bg3);       color: var(--text2); }
+.unread-pip { position: absolute; top: 0; right: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--bg); }
+.feed-body { flex: 1; min-width: 0; }
+.feed-name { font-size: 11px; font-weight: 600; color: var(--text); }
+.feed-prop { font-size: 10px; color: var(--blue-text); margin-left: 4px; }
+.feed-time { font-size: 10px; color: var(--text3); float: right; }
+.feed-text { font-size: 12px; color: var(--text2); line-height: 1.5; margin-top: 2px; }
+.feed-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.tag { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+.tag-red    { background: var(--red-bg);    color: var(--red-text);    border-color: transparent; }
+.tag-amber  { background: var(--amber-bg);  color: var(--amber-text);  border-color: transparent; }
+.tag-green  { background: var(--green-bg);  color: var(--green-text);  border-color: transparent; }
+.tag-blue   { background: var(--blue-bg);   color: var(--blue-text);   border-color: transparent; }
+.tag-purple { background: var(--purple-bg); color: var(--purple-text); border-color: transparent; }
+
+/* filter chips */
+.chips { display: flex; gap: 5px; padding: 8px 10px; border-bottom: 0.5px solid var(--border); flex-wrap: wrap; }
+.chip { font-size: 10px; padding: 3px 8px; border-radius: 10px; border: 0.5px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; }
+.chip.on { background: var(--green); color: white; border-color: var(--green); }
+.chip-blue.on { background: var(--blue); border-color: var(--blue); }
+
+/* loading / error / empty */
+.loading { display: flex; align-items: center; gap: 8px; padding: 18px 14px; color: var(--text2); font-size: 12px; }
+.spinner { width: 13px; height: 13px; border: 1.5px solid var(--border2); border-top-color: var(--green); border-radius: 50%; animation: spin .75s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.err-msg { margin: 8px 14px; padding: 10px 12px; font-size: 12px; color: var(--red-text); background: var(--red-bg); border-radius: var(--r); }
+.empty-msg { padding: 20px 14px; font-size: 12px; color: var(--text3); text-align: center; }
+
+/* ─── TO-DO ──────────────────────────────────────────────── */
+.todo-list { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+.todo-item { display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px; border-radius: var(--r); background: var(--bg2); transition: background .1s; }
+.todo-item:hover { background: var(--bg3); }
+.todo-item.done-item { opacity: .55; }
+.prio { width: 3px; border-radius: 2px; align-self: stretch; flex-shrink: 0; }
+.prio-high { background: var(--red); }
+.prio-med  { background: var(--amber); }
+.prio-low  { background: var(--border2); }
+.chk { width: 15px; height: 15px; border-radius: 3px; border: 1px solid var(--border2); flex-shrink: 0; margin-top: 1px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.chk.done { background: var(--green); border-color: var(--green); }
+.chk.done::after { content: ''; display: block; width: 8px; height: 5px; border-left: 1.5px solid white; border-bottom: 1.5px solid white; transform: rotate(-45deg) translateY(-1px); }
+.todo-body { flex: 1; min-width: 0; }
+.todo-text { font-size: 12px; color: var(--text); line-height: 1.45; }
+.todo-text.done { text-decoration: line-through; color: var(--text3); }
+.todo-foot { display: flex; align-items: center; gap: 5px; margin-top: 4px; flex-wrap: wrap; }
+.assignee { font-size: 10px; padding: 1px 6px; border-radius: 3px; }
+.a-m { background: var(--green-bg); color: var(--green-text); }
+.a-v { background: var(--purple-bg); color: var(--purple-text); }
+.a-p { background: var(--amber-bg); color: var(--amber-text); }
+.due-tag { font-size: 10px; color: var(--text3); }
+.source-tag { font-size: 9px; padding: 1px 5px; border-radius: 3px; background: var(--blue-bg); color: var(--blue-text); }
+.add-todo-row { display: flex; align-items: center; gap: 6px; padding: 8px 11px; margin: 4px 10px 10px; border-radius: var(--r); border: 0.5px dashed var(--border2); font-size: 12px; color: var(--text3); cursor: pointer; }
+.add-todo-row:hover { color: var(--text2); border-color: var(--green); }
+
+/* ─── PRICELABS TABLE ────────────────────────────────────── */
+.pl-summary { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; padding: 12px 14px; border-bottom: 0.5px solid var(--border); }
+.pl-stat { background: var(--bg2); border-radius: var(--r); padding: 10px 12px; }
+.pl-stat-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 3px; }
+.pl-stat-val { font-size: 18px; font-weight: 700; }
+.pl-stat-sub { font-size: 10px; color: var(--text2); margin-top: 1px; }
+.pl-wrap { overflow-x: auto; }
+.pl-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 700px; }
+.pl-table th { font-size: 9px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; padding: 7px 10px; border-bottom: 0.5px solid var(--border); text-align: right; white-space: nowrap; cursor: pointer; user-select: none; }
+.pl-table th:first-child { text-align: left; }
+.pl-table th:hover { color: var(--text); }
+.pl-table td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); text-align: right; white-space: nowrap; vertical-align: middle; }
+.pl-table td:first-child { text-align: left; font-weight: 500; }
+.pl-table tr:last-child td { border-bottom: none; }
+.pl-table tr:hover td { background: var(--bg2); }
+.pl-prop-name { font-size: 12px; font-weight: 500; }
+.pl-market { font-size: 10px; color: var(--text3); }
+.pl-flag { font-size: 9px; padding: 1px 5px; border-radius: 3px; margin-left: 5px; vertical-align: middle; }
+.occ-cell { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+.occ-bar-wrap { width: 36px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.occ-bar-fill { height: 100%; border-radius: 2px; }
+
+/* ─── TEAM CHAT ──────────────────────────────────────────── */
+.chat-layout { display: grid; grid-template-columns: 180px 1fr; height: calc(100vh - 120px); min-height: 400px; border: 0.5px solid var(--border); border-radius: var(--rl); overflow: hidden; background: var(--bg); }
+.chat-sidebar { border-right: 0.5px solid var(--border); display: flex; flex-direction: column; background: var(--bg2); }
+.chat-sidebar-hd { padding: 12px 12px 8px; border-bottom: 0.5px solid var(--border); }
+.chat-sidebar-title { font-size: 10px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .09em; margin-bottom: 8px; }
+.login-area { padding: 4px 0; }
+.login-label { font-size: 10px; color: var(--text3); margin-bottom: 4px; }
+.login-select { width: 100%; font-size: 11px; padding: 5px 6px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+.login-select:focus { border-color: var(--green); }
+.online-list { padding: 8px 0; flex: 1; overflow-y: auto; }
+.online-member { display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; border-radius: 0; transition: background .1s; }
+.online-member:hover { background: var(--bg3); }
+.online-member.active-channel { background: var(--green-bg); }
+.member-av { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.online-pip { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.pip-online { background: var(--green); }
+.pip-away   { background: var(--amber); }
+.pip-off    { background: var(--border2); }
+.chat-main { display: flex; flex-direction: column; }
+.chat-hd { padding: 12px 16px; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; gap: 10px; }
+.chat-hd-title { font-size: 13px; font-weight: 600; }
+.chat-hd-sub { font-size: 11px; color: var(--text2); }
+.chat-messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.msg-group { margin-bottom: 12px; }
+.msg-date-divider { text-align: center; font-size: 10px; color: var(--text3); margin: 8px 0; position: relative; }
+.msg-date-divider::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 0.5px; background: var(--border); }
+.msg-date-divider span { background: var(--bg); padding: 0 8px; position: relative; }
+.msg-row { display: flex; gap: 10px; padding: 2px 0; }
+.msg-row.own { flex-direction: row-reverse; }
+.msg-av { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; align-self: flex-end; }
+.msg-bubble-wrap { max-width: 70%; display: flex; flex-direction: column; }
+.msg-row.own .msg-bubble-wrap { align-items: flex-end; }
+.msg-meta { font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+.msg-bubble { font-size: 12px; line-height: 1.55; padding: 8px 12px; border-radius: 12px; word-break: break-word; }
+.msg-bubble.them { background: var(--bg2); border: 0.5px solid var(--border); border-bottom-left-radius: 3px; color: var(--text); }
+.msg-bubble.own { background: var(--green); color: white; border-bottom-right-radius: 3px; }
+.msg-bubble.system { background: var(--amber-bg); color: var(--amber-text); border: 0.5px solid rgba(239,159,39,.2); font-style: italic; font-size: 11px; }
+.chat-input-row { padding: 12px 16px; border-top: 0.5px solid var(--border); display: flex; gap: 8px; align-items: flex-end; }
+.chat-textarea { flex: 1; resize: none; padding: 9px 12px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 13px; font-family: inherit; outline: none; min-height: 40px; max-height: 120px; line-height: 1.5; }
+.chat-textarea:focus { border-color: var(--green); background: var(--bg); }
+.send-btn { width: 36px; height: 36px; border-radius: var(--r); background: var(--green); color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; transition: background .15s; }
+.send-btn:hover { background: #17845f; }
+.send-btn:disabled { background: var(--border2); cursor: not-allowed; }
+.chat-not-logged { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 12px; padding: 40px; text-align: center; }
+.chat-not-logged p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+/* notification toast */
+.toast-wrap { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 999; }
+.toast { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 12px 14px; font-size: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); min-width: 260px; max-width: 320px; display: flex; gap: 10px; align-items: flex-start; animation: slideIn .3s ease; cursor: pointer; }
+.toast:hover { background: var(--bg2); }
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.toast-icon { font-size: 18px; flex-shrink: 0; }
+.toast-title { font-weight: 600; margin-bottom: 2px; }
+.toast-body { font-size: 11px; color: var(--text2); }
+.toast-close { margin-left: auto; color: var(--text3); font-size: 14px; cursor: pointer; }
+
+/* modal */
+.modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 200; }
+.modal-wrap.open { display: flex; }
+.modal { background: var(--bg); border-radius: var(--rl); border: 0.5px solid var(--border); padding: 24px; width: 400px; max-width: 92vw; }
+.modal h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: 11px; color: var(--text2); display: block; margin-bottom: 4px; }
+.form-input, .form-select { width: 100%; padding: 8px 10px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 12px; outline: none; }
+.form-input:focus, .form-select:focus { border-color: var(--green); }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* setup overlay */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 300; }
+.overlay-box { background: var(--bg); border-radius: var(--rl); border: 0.5px solid var(--border); padding: 28px 32px; max-width: 480px; width: 92%; }
+.overlay-box h2 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.overlay-box p { font-size: 12px; color: var(--text2); margin-bottom: 16px; line-height: 1.7; }
+.url-input { width: 100%; padding: 9px 12px; border-radius: var(--r); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 12px; font-family: monospace; margin-bottom: 12px; outline: none; }
+.url-input:focus { border-color: var(--green); }
+.overlay-note { font-size: 11px; color: var(--text3); margin-top: 8px; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+@media (max-width: 900px) {
+  .g2,.g3,.g-left { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2,1fr); }
+  .chat-layout { grid-template-columns: 1fr; }
+  .chat-sidebar { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Setup overlay -->
+<div class="overlay" id="setup-overlay">
+  <div class="overlay-box">
+    <h2>Connect to Google Sheets</h2>
+    <p>Paste your Apps Script Web App URL from the <strong>cohosttexas_webhook.gs</strong> deployment to pull live Hospitable data.</p>
+    <input type="text" class="url-input" id="script-url-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveUrl()">Connect</button>
+      <button class="btn" onclick="useDemo()">Demo mode</button>
+    </div>
+    <p class="overlay-note">Stored in localStorage — entered once per browser.</p>
+  </div>
+</div>
+
+<!-- Task modal -->
+<div class="modal-wrap" id="task-modal">
+  <div class="modal">
+    <h3>New task</h3>
+    <div class="form-group"><label class="form-label">Description</label><input type="text" class="form-input" id="t-text" placeholder="What needs to be done?" /></div>
+    <div class="form-group"><label class="form-label">Assign to</label>
+      <select class="form-select" id="t-assign">
+        <option value="v">Victoria</option><option value="m">Michalia</option><option value="p">Pat / Mike</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Priority</label>
+      <select class="form-select" id="t-prio">
+        <option value="high">High</option><option value="med">Medium</option><option value="low">Low</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Due</label>
+      <select class="form-select" id="t-due">
+        <option>Today</option><option>Tomorrow</option><option>This week</option><option>Next week</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTask()">Add task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- ─── TOP BAR ─────────────────────────────────────────── -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <div>
+      <div class="brand-name">CoHostTEXAS</div>
+      <div class="brand-sub" id="date-sub">Ops Hub</div>
+    </div>
+  </div>
+
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview',this)">
+      Overview
+    </button>
+    <button class="tab-btn" data-tab="todo" onclick="switchTab('todo',this)">
+      To-Do <span class="tab-badge" id="badge-todo">0</span>
+    </button>
+    <button class="tab-btn" data-tab="voice" onclick="switchTab('voice',this)">
+      Google Voice <span class="tab-badge" id="badge-voice">0</span>
+    </button>
+    <button class="tab-btn" data-tab="hospitable" onclick="switchTab('hospitable',this)">
+      Hospitable <span class="tab-badge green" id="badge-hosp">—</span>
+    </button>
+    <button class="tab-btn" data-tab="pricelabs" onclick="switchTab('pricelabs',this)">
+      PriceLabs <span class="tab-badge amber" id="badge-pl">4</span>
+    </button>
+    <button class="tab-btn" data-tab="chat" onclick="switchTab('chat',this)">
+      Team Chat <span class="tab-badge green" id="badge-chat" style="display:none">0</span>
+    </button>
+  </nav>
+
+  <div class="topbar-right">
+    <div class="live-pill"><div class="live-dot"></div><span id="live-label">Live</span></div>
+    <div class="refresh-ctl">
+      <span id="refresh-cd">Auto-refresh</span>
+      <select onchange="setRefresh(this.value)">
+        <option value="0">Off</option>
+        <option value="30">30s</option>
+        <option value="60" selected>1m</option>
+        <option value="300">5m</option>
+        <option value="600">10m</option>
+        <option value="3600">1hr</option>
+      </select>
+      <button class="btn btn-sm" id="refresh-btn" onclick="refreshAll()">↺</button>
+    </div>
+    <button class="btn btn-sm" onclick="showSetup()">⚙</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: OVERVIEW                                          -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content active" id="tab-overview">
+
+  <!-- Alert banners -->
+  <div id="alert-banners"></div>
+
+  <!-- Stats row -->
+  <div class="stats-grid">
+    <div class="stat-card clickable" onclick="switchTab('todo', document.querySelector('[data-tab=todo]'))">
+      <div class="stat-label">Open tasks</div>
+      <div class="stat-val stat-alert" id="ov-tasks">—</div>
+      <div class="stat-sub" id="ov-tasks-sub">Loading...</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('voice', document.querySelector('[data-tab=voice]'))">
+      <div class="stat-label">GV unread</div>
+      <div class="stat-val stat-alert" id="ov-gv">—</div>
+      <div class="stat-sub" id="ov-gv-sub">Google Voice</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('hospitable', document.querySelector('[data-tab=hospitable]'))">
+      <div class="stat-label">Hospitable msgs</div>
+      <div class="stat-val" id="ov-hosp">—</div>
+      <div class="stat-sub" id="ov-hosp-sub">Loading...</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('pricelabs', document.querySelector('[data-tab=pricelabs]'))">
+      <div class="stat-label">PriceLabs flags</div>
+      <div class="stat-val stat-warn" id="ov-pl">4</div>
+      <div class="stat-sub">Need attention</div>
+    </div>
+    <div class="stat-card clickable" onclick="switchTab('chat', document.querySelector('[data-tab=chat]'))">
+      <div class="stat-label">Team chat</div>
+      <div class="stat-val stat-good" id="ov-chat">—</div>
+      <div class="stat-sub" id="ov-chat-sub">New messages</div>
+    </div>
+  </div>
+
+  <div class="g-left">
+    <!-- GV snapshot -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Google Voice — urgent & unread</span>
+        <button class="btn btn-sm" onclick="switchTab('voice', document.querySelector('[data-tab=voice]'))">View all →</button>
+      </div>
+      <div id="ov-gv-feed"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- Top tasks -->
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Priority tasks</span>
+        <button class="btn btn-sm" onclick="switchTab('todo', document.querySelector('[data-tab=todo]'))">View all →</button>
+      </div>
+      <div id="ov-todo-preview" class="todo-list" style="max-height:none;padding:10px;"></div>
+      <div class="add-todo-row" onclick="openModal('task-modal')">+ New task</div>
+    </div>
+  </div>
+
+  <!-- Hospitable snapshot -->
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-hd">
+      <span class="panel-title">Hospitable — recent activity</span>
+      <button class="btn btn-sm" onclick="switchTab('hospitable', document.querySelector('[data-tab=hospitable]'))">View all →</button>
+    </div>
+    <div id="ov-hosp-feed"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: TO-DO                                             -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-todo">
+  <div class="g2">
+
+    <div>
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-hd">
+          <span class="panel-title">All tasks <span id="todo-open-count" style="font-weight:400;color:var(--text3);font-size:10px;"></span></span>
+          <div style="display:flex;gap:6px;">
+            <select id="todo-filter-assign" onchange="renderAllTodos()" style="font-size:11px;border:0.5px solid var(--border);background:var(--bg2);color:var(--text);border-radius:var(--r);padding:3px 7px;outline:none;">
+              <option value="all">All team</option>
+              <option value="v">Victoria</option>
+              <option value="m">Michalia</option>
+              <option value="p">Pat / Mike</option>
+            </select>
+            <select id="todo-filter-prio" onchange="renderAllTodos()" style="font-size:11px;border:0.5px solid var(--border);background:var(--bg2);color:var(--text);border-radius:var(--r);padding:3px 7px;outline:none;">
+              <option value="all">All priorities</option>
+              <option value="high">High</option>
+              <option value="med">Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div id="todo-full-list" class="todo-list" style="max-height:60vh;overflow-y:auto;"></div>
+        <div class="add-todo-row" onclick="openModal('task-modal')">+ New task</div>
+      </div>
+    </div>
+
+    <div>
+      <!-- By team member -->
+      <div class="panel" style="margin-bottom:14px;">
+        <div class="panel-hd"><span class="panel-title">By team member</span></div>
+        <div style="padding:10px 14px;display:flex;flex-direction:column;gap:10px;" id="todo-by-member"></div>
+      </div>
+      <!-- Quick actions -->
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Quick messages</span></div>
+        <div style="padding:10px 14px;display:flex;flex-direction:column;gap:6px;">
+          <button class="btn" style="justify-content:flex-start;" onclick="copyMsg('m')">📋 Copy Michalia's priorities</button>
+          <button class="btn" style="justify-content:flex-start;" onclick="copyMsg('v')">📋 Copy Victoria's priorities</button>
+          <button class="btn" style="justify-content:flex-start;" onclick="copyEOD()">📋 Copy EOD summary for Pat</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: GOOGLE VOICE                                      -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-voice">
+  <div class="g-left">
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Google Voice messages</span>
+        <span class="reload-btn" onclick="renderVoiceFull()">↺ Reload</span>
+      </div>
+      <div class="chips" id="voice-chips">
+        <div class="chip chip-blue on" onclick="setVoiceFilter(this,'all')">All</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'unread')">Unread</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'urgent')">Flagged</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'team')">Team</div>
+        <div class="chip chip-blue" onclick="setVoiceFilter(this,'vendor')">Vendors</div>
+      </div>
+      <div class="feed" id="voice-full-feed" style="max-height:calc(100vh - 220px);"></div>
+    </div>
+
+    <!-- Thread detail / action panel -->
+    <div class="panel">
+      <div class="panel-hd"><span class="panel-title">Thread detail</span></div>
+      <div id="voice-detail" style="padding:20px 16px;font-size:12px;color:var(--text2);line-height:1.7;">
+        Select a thread from the list to see full detail and auto-detected action items.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: HOSPITABLE                                        -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-hospitable">
+  <div class="g3" style="margin-bottom:14px;">
+    <div class="stat-card"><div class="stat-label">Messages logged</div><div class="stat-val" id="h-msgs">—</div><div class="stat-sub">In Sheet</div></div>
+    <div class="stat-card"><div class="stat-label">Reservations</div><div class="stat-val" id="h-res">—</div><div class="stat-sub">In Sheet</div></div>
+    <div class="stat-card"><div class="stat-label">Check-ins today</div><div class="stat-val stat-good" id="h-ci">—</div><div class="stat-sub" id="h-ci-sub">Loading...</div></div>
+  </div>
+  <div class="g2">
+    <div class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">Live feed</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="reload-btn" onclick="loadFeed()">↺</span>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip on" onclick="setFeedFilter(this,'all')">All</div>
+        <div class="chip" onclick="setFeedFilter(this,'message')">Messages</div>
+        <div class="chip" onclick="setFeedFilter(this,'booking')">Bookings</div>
+        <div class="chip" onclick="setFeedFilter(this,'cancel')">Cancellations</div>
+        <div class="chip" onclick="setFeedFilter(this,'change')">Changes</div>
+      </div>
+      <div class="feed" id="hosp-feed" style="max-height:calc(100vh - 280px);"><div class="loading"><div class="spinner"></div> Loading feed...</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Guest messages</span><span class="reload-btn" onclick="loadMessages()">↺</span></div>
+        <div class="feed" id="hosp-msgs" style="max-height:280px;"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">Reservations</span><span class="reload-btn" onclick="loadReservations()">↺</span></div>
+        <div id="hosp-res" style="max-height:280px;overflow-y:auto;"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: PRICELABS                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-pricelabs">
+  <div class="panel">
+    <div class="panel-hd" style="background:#0f0f1a;border-bottom-color:rgba(255,255,255,0.07);">
+      <span class="panel-title" style="color:#8080b0;">PriceLabs — read only · synced from Chrome tab · 16 listings</span>
+      <span style="font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(29,158,117,.2);color:#5dcaa5;">Live</span>
+    </div>
+    <div class="pl-summary">
+      <div class="pl-stat"><div class="pl-stat-label">Total Rev YTD</div><div class="pl-stat-val">$131K</div><div class="pl-stat-sub">13 active listings</div></div>
+      <div class="pl-stat"><div class="pl-stat-label">Avg occ 30N</div><div class="pl-stat-val">52%</div><div class="pl-stat-sub">portfolio avg</div></div>
+      <div class="pl-stat"><div class="pl-stat-label">Needs attention</div><div class="pl-stat-val" style="color:var(--amber);">4</div><div class="pl-stat-sub">low occ / no rev</div></div>
+      <div class="pl-stat"><div class="pl-stat-label">Top performer</div><div class="pl-stat-val" style="font-size:13px;font-weight:600;">Rountree</div><div class="pl-stat-sub">97% occ · $21.5K YTD</div></div>
+    </div>
+
+    <!-- Attention flags -->
+    <div style="padding:10px 14px;border-bottom:0.5px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+      <div class="alert-banner red">
+        <div class="alert-icon">⚠️</div>
+        <div><strong>520 Ridgewood Ave (Gainesville)</strong> — 13% occ 30N, 7% occ 60N, $0 rev YTD. New listing or calendar blocked — investigate.</div>
+      </div>
+      <div class="alert-banner amber">
+        <div class="alert-icon">📉</div>
+        <div><strong>1773 Redfish Ln (Crystal Beach)</strong> — Forward bookings dropping: 57% last week → 27% next 30N → 20% next 60N. Consider rate adjustment.</div>
+      </div>
+      <div class="alert-banner amber">
+        <div class="alert-icon">📉</div>
+        <div><strong>626 E North 22nd (Abilene)</strong> — 17% occ 30N. New property still ramping up — may need listing optimization.</div>
+      </div>
+      <div class="alert-banner red">
+        <div class="alert-icon">🔔</div>
+        <div><strong>1733 N Mockingbird (Abilene)</strong> — 100% booked but offboarding April 11. Owners selling. Remove from PriceLabs after last guest.</div>
+      </div>
+    </div>
+
+    <div class="pl-wrap">
+      <table class="pl-table" id="pl-table">
+        <thead>
+          <tr>
+            <th onclick="sortPL('name')" style="text-align:left;">Property ↕</th>
+            <th onclick="sortPL('br')">BR ↕</th>
+            <th onclick="sortPL('base')">Base ↕</th>
+            <th onclick="sortPL('max')">Max ↕</th>
+            <th onclick="sortPL('occ7')">Occ 7N ↕</th>
+            <th onclick="sortPL('occ30')">Occ 30N ↕</th>
+            <th onclick="sortPL('occ60')">Occ 60N ↕</th>
+            <th onclick="sortPL('revYTD')">Rev YTD ↕</th>
+            <th onclick="sortPL('adrNext')">ADR Next ↕</th>
+          </tr>
+        </thead>
+        <tbody id="pl-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- TAB: TEAM CHAT                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="tab-content" id="tab-chat">
+  <div class="chat-layout">
+
+    <!-- Sidebar -->
+    <div class="chat-sidebar">
+      <div class="chat-sidebar-hd">
+        <div class="chat-sidebar-title">CoHostTEXAS</div>
+        <div class="login-area">
+          <div class="login-label">Logged in as:</div>
+          <select class="login-select" id="chat-login-select" onchange="loginAs(this.value)">
+            <option value="">— Select member —</option>
+            <option value="Mike">Mike (Owner)</option>
+            <option value="Pat">Pat (Owner)</option>
+            <option value="Michalia">Michalia (Ops)</option>
+            <option value="Victoria">Victoria (Listings)</option>
+          </select>
+        </div>
+      </div>
+      <div class="online-list">
+        <div style="padding:6px 12px;font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;">Channels</div>
+        <div class="online-member active-channel" onclick="setChannel('team')" id="ch-team">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;font-weight:500;">team-general</div>
+        </div>
+        <div class="online-member" onclick="setChannel('ops')" id="ch-ops">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;">ops-daily</div>
+        </div>
+        <div class="online-member" onclick="setChannel('crystal')" id="ch-crystal">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;">crystal-beach</div>
+        </div>
+        <div class="online-member" onclick="setChannel('abilene')" id="ch-abilene">
+          <div style="font-size:14px;">#</div>
+          <div style="flex:1;font-size:12px;">abilene</div>
+        </div>
+        <div style="padding:6px 12px;margin-top:4px;font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;">Team members</div>
+        <div class="online-member" id="om-Mike">
+          <div class="member-av" style="background:var(--blue-bg);color:var(--blue-text);">Me</div>
+          <div style="flex:1;font-size:12px;">Mike</div>
+          <div class="online-pip pip-online"></div>
+        </div>
+        <div class="online-member" id="om-Pat">
+          <div class="member-av" style="background:var(--amber-bg);color:var(--amber-text);">PW</div>
+          <div style="flex:1;font-size:12px;">Pat</div>
+          <div class="online-pip pip-away"></div>
+        </div>
+        <div class="online-member" id="om-Michalia">
+          <div class="member-av" style="background:var(--green-bg);color:var(--green-text);">MN</div>
+          <div style="flex:1;font-size:12px;">Michalia</div>
+          <div class="online-pip pip-online"></div>
+        </div>
+        <div class="online-member" id="om-Victoria">
+          <div class="member-av" style="background:var(--purple-bg);color:var(--purple-text);">VC</div>
+          <div style="flex:1;font-size:12px;">Victoria</div>
+          <div class="online-pip pip-online"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main chat -->
+    <div class="chat-main">
+      <div class="chat-hd">
+        <div>
+          <div class="chat-hd-title" id="chat-hd-title"># team-general</div>
+          <div class="chat-hd-sub" id="chat-hd-sub">CoHostTEXAS team · All members</div>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;">
+          <span id="chat-logged-in-as" style="font-size:11px;color:var(--text2);"></span>
+        </div>
+      </div>
+
+      <div id="chat-not-logged" class="chat-not-logged">
+        <div style="font-size:40px;">💬</div>
+        <strong style="font-size:14px;">Select your name to join</strong>
+        <p>Choose your team member name from the dropdown on the left to start chatting. Messages are shared with the whole team in real time.</p>
+      </div>
+
+      <div id="chat-messages" class="chat-messages" style="display:none;"></div>
+
+      <div id="chat-input-row" class="chat-input-row" style="display:none;">
+        <textarea class="chat-textarea" id="chat-textarea" placeholder="Message #team-general..." rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCRIPTS ═══════════════════════════ -->
+<script>
+// ── Constants ────────────────────────────────────────────
+const LS_URL = 'cht_script_url';
+const LS_CHAT = 'cht_chat_msgs';
+const LS_REFRESH = 'cht_refresh_interval';
+const TEAM_COLORS = {
+  Mike:     {bg:'var(--blue-bg)',   text:'var(--blue-text)',   initials:'MC'},
+  Pat:      {bg:'var(--amber-bg)',  text:'var(--amber-text)',  initials:'PW'},
+  Michalia: {bg:'var(--green-bg)',  text:'var(--green-text)',  initials:'MN'},
+  Victoria: {bg:'var(--purple-bg)', text:'var(--purple-text)', initials:'VC'},
+};
+
+// ── State ────────────────────────────────────────────────
+let SCRIPT_URL = localStorage.getItem(LS_URL) || '';
+let DEMO = false;
+let sheetData = { feed: [], messages: [], reservations: [] };
+let voiceData = [];
+let todos = [];
+let nextTodoId = 20;
+let chatUser = '';
+let chatChannel = 'team';
+let chatMessages = {};
+let autoTimer = null, cdTimer = null, cdSecs = 0, cdTotal = 0;
+let plSortKey = 'occ30', plSortDir = -1;
+let unreadChat = 0;
+let lastChatCount = 0;
+
+// ── Init ─────────────────────────────────────────────────
+const now = new Date();
+const todayStr = now.toISOString().split('T')[0];
+document.getElementById('date-sub').textContent =
+  now.toLocaleDateString('en-US',{weekday:'short', month:'short', day:'numeric'}) + ' · Ops Hub';
+
+// restore refresh preference
+const savedRefresh = localStorage.getItem(LS_REFRESH) || '60';
+document.querySelector('.refresh-ctl select').value = savedRefresh;
+setRefresh(savedRefresh);
+
+// ── Setup ────────────────────────────────────────────────
+function showSetup() { document.getElementById('setup-overlay').style.display='flex'; }
+function saveUrl() {
+  const v = document.getElementById('script-url-input').value.trim();
+  if (!v.startsWith('https://')) { alert('Enter a valid https:// URL'); return; }
+  SCRIPT_URL = v; localStorage.setItem(LS_URL, v); DEMO = false;
+  document.getElementById('setup-overlay').style.display='none';
+  document.getElementById('live-label').textContent = 'Sheets live';
+  refreshAll();
+}
+function useDemo() {
+  DEMO = true; SCRIPT_URL = '';
+  document.getElementById('setup-overlay').style.display='none';
+  document.getElementById('live-label').textContent = 'Demo';
+  initTodos(); loadVoice(); loadDemo(); renderVoiceFull(); updateOverview();
+}
+if (!SCRIPT_URL) {
+  document.getElementById('setup-overlay').style.display='flex';
+} else {
+  document.getElementById('setup-overlay').style.display='none';
+}
+
+// ── Tab switching ────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'chat') { unreadChat = 0; updateChatBadge(); }
+}
+
+// ── Modals ───────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── Helpers ──────────────────────────────────────────────
+function fmtDate(d) { try { return new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'}); } catch(e){ return d||'—'; } }
+function timeAgo(d) {
+  if (!d) return '';
+  try {
+    const s = Math.floor((Date.now()-new Date(d))/1000);
+    if(s<60) return s+'s ago'; if(s<3600) return Math.floor(s/60)+'m ago';
+    if(s<86400) return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago';
+  } catch(e){ return ''; }
+}
+function isToday(d) { try { return new Date(d).toISOString().startsWith(todayStr); } catch(e){ return false; } }
+function evType(t) {
+  t = String(t).toLowerCase();
+  if (t.includes('cancel')) return 'cancel';
+  if (t.includes('creat')||t.includes('booking')||t.includes('new booking')) return 'booking';
+  if (t.includes('message')) return 'message';
+  if (t.includes('chang')) return 'change';
+  return 'other';
+}
+function fmt$(n) { if(!n||n===0) return '—'; return n>=1000?'$'+Math.round(n/1000)+'K':'$'+n; }
+
+// ── Alert banners ────────────────────────────────────────
+const ALERTS = [
+  {type:'red', msg:'<strong>🚨 Mockingbird property offboarding</strong> — owners selling, last guest April 11. Wind-down plan needed.', id:'a1'},
+  {type:'amber', msg:'<strong>📦 Tamie needs supply order</strong> — Glade plug-ins (vanilla caramel, 24/house) + oven liners for 3 Crystal Beach houses.', id:'a2'},
+  {type:'amber', msg:'<strong>📬 Furnished Finder lead unreviewed</strong> — shelaine711 booking request from today, 11:21 AM.', id:'a3'},
+];
+function renderAlerts() {
+  const dismissed = JSON.parse(sessionStorage.getItem('cht_dismissed')||'[]');
+  document.getElementById('alert-banners').innerHTML = ALERTS
+    .filter(a=>!dismissed.includes(a.id))
+    .map(a=>`<div class="alert-banner ${a.type}" id="ab-${a.id}">
+      <div class="alert-icon">${a.type==='red'?'🔴':'🟡'}</div>
+      <div style="flex:1">${a.msg}</div>
+      <div class="alert-dismiss" onclick="dismissAlert('${a.id}')">×</div>
+    </div>`).join('');
+}
+function dismissAlert(id) {
+  const d = JSON.parse(sessionStorage.getItem('cht_dismissed')||'[]');
+  d.push(id); sessionStorage.setItem('cht_dismissed', JSON.stringify(d));
+  const el = document.getElementById('ab-'+id);
+  if (el) el.remove();
+}
+renderAlerts();
+
+// ── Toasts ───────────────────────────────────────────────
+function toast(icon, title, body, onClick) {
+  const wrap = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<div class="toast-icon">${icon}</div><div><div class="toast-title">${title}</div><div class="toast-body">${body}</div></div><div class="toast-close" onclick="this.parentElement.remove()">×</div>`;
+  if (onClick) t.onclick = (e) => { if(!e.target.classList.contains('toast-close')) { onClick(); t.remove(); } };
+  wrap.appendChild(t);
+  setTimeout(() => { if(t.parentElement) t.remove(); }, 8000);
+}
+
+// ── Log ──────────────────────────────────────────────────
+const logLines = [];
+function log(msg, err) {
+  const ts = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  logLines.unshift('['+ts+'] '+msg);
+  if(logLines.length>10) logLines.pop();
+}
+
+// ── Auto-refresh ─────────────────────────────────────────
+function setRefresh(val) {
+  if(autoTimer) { clearInterval(autoTimer); autoTimer=null; }
+  if(cdTimer) { clearInterval(cdTimer); cdTimer=null; }
+  cdTotal = parseInt(val)||0;
+  localStorage.setItem(LS_REFRESH, val);
+  const cd = document.getElementById('refresh-cd');
+  if(!cdTotal) { cd.textContent='Auto-refresh'; return; }
+  autoTimer = setInterval(refreshAll, cdTotal*1000);
+  cdSecs = cdTotal;
+  function tick() {
+    const m=Math.floor(cdSecs/60), s=cdSecs%60;
+    cd.textContent = m>0?`${m}m ${s}s`:`${s}s`;
+    cdSecs--; if(cdSecs<0) cdSecs=cdTotal;
+  }
+  tick(); cdTimer = setInterval(tick, 1000);
+}
+
+// ── Sheet fetch ───────────────────────────────────────────
+async function sheetFetch(name, limit=100) {
+  const r = await fetch(`${SCRIPT_URL}?sheet=${encodeURIComponent(name)}&limit=${limit}`);
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j = await r.json();
+  if(j.error) throw new Error(j.error);
+  return j.rows||j.data||j||[];
+}
+
+// ── Load Hospitable feed ──────────────────────────────────
+async function loadFeed() {
+  document.getElementById('hosp-feed').innerHTML = '<div class="loading"><div class="spinner"></div> Reading Sheet...</div>';
+  try {
+    const rows = await sheetFetch('Live Feed', 100);
+    log('Feed: '+rows.length+' rows');
+    sheetData.feed = rows;
+    const today = rows.filter(r=>isToday(r[0]));
+    document.getElementById('h-msgs').textContent = rows.filter(r=>evType(r[1])==='message').length;
+    document.getElementById('ov-hosp').textContent = rows.length;
+    document.getElementById('ov-hosp-sub').textContent = today.length+' events today';
+    document.getElementById('badge-hosp').textContent = today.length||'—';
+    renderFeed(rows, null, 'hosp-feed', 'calc(100vh - 280px)');
+    renderFeed(rows.slice(0,5), null, 'ov-hosp-feed', '280px');
+  } catch(e) {
+    document.getElementById('hosp-feed').innerHTML = '<div class="err-msg">'+e.message+'</div>';
+    document.getElementById('ov-hosp-feed').innerHTML = '<div class="err-msg">'+e.message+'</div>';
+    log('Feed error: '+e.message, true);
+  }
+}
+
+function renderFeed(rows, filterType, containerId, height) {
+  const el = document.getElementById(containerId);
+  if(!rows.length) { el.innerHTML='<div class="empty-msg">No events yet — waiting for webhooks.</div>'; return; }
+  const avMap = {message:'av-blue',booking:'av-green',cancel:'av-red',change:'av-amber',other:'av-gray'};
+  let html = `<div class="feed" style="max-height:${height};overflow-y:auto;">`;
+  rows.forEach(r => {
+    const [ts, etype, guest, prop, platform, summary, stype] = r;
+    const type = evType(etype);
+    if(filterType && filterType!=='all' && type!==filterType) return;
+    const avCls = avMap[type]||'av-gray';
+    const letter = guest&&guest!=='—'?String(guest).charAt(0).toUpperCase():'?';
+    html += `<div class="feed-item">
+      <div class="av ${avCls}">${letter}</div>
+      <div class="feed-body">
+        <div><span class="feed-name">${guest||etype||'—'}</span>${prop&&prop!=='—'?`<span class="feed-prop">${prop}</span>`:''}<span class="feed-time">${timeAgo(ts)}</span></div>
+        <div class="feed-text">${String(summary||'').substring(0,160)}</div>
+        <div class="feed-tags">${platform&&platform!=='—'?`<span class="tag">${platform}</span>`:''} ${stype&&stype!=='—'?`<span class="tag">${stype}</span>`:''}</div>
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+let currentFeedFilter = null;
+function setFeedFilter(el, type) {
+  document.querySelectorAll('.chips .chip:not(.chip-blue)').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  currentFeedFilter = type==='all'?null:type;
+  renderFeed(sheetData.feed, currentFeedFilter, 'hosp-feed', 'calc(100vh - 280px)');
+}
+
+async function loadMessages() {
+  document.getElementById('hosp-msgs').innerHTML = '<div class="loading"><div class="spinner"></div> Loading...</div>';
+  try {
+    const rows = await sheetFetch('Messages', 30);
+    log('Messages: '+rows.length);
+    if(!rows.length) { document.getElementById('hosp-msgs').innerHTML='<div class="empty-msg">No messages yet.</div>'; return; }
+    let html = '<div class="feed">';
+    rows.forEach(r => {
+      const [ts, guest, prop, platform, type, body] = r;
+      const isAuto = String(type).toLowerCase().includes('auto');
+      html += `<div class="feed-item">
+        <div class="av ${isAuto?'av-purple':'av-blue'}">${guest?String(guest).charAt(0).toUpperCase():'G'}</div>
+        <div class="feed-body">
+          <div><span class="feed-name">${guest||'—'}</span>${prop&&prop!=='—'?`<span class="feed-prop">${prop}</span>`:''}<span class="feed-time">${timeAgo(ts)}</span></div>
+          <div class="feed-text">${String(body||'').substring(0,160)}</div>
+          <div class="feed-tags"><span class="tag">${platform||'—'}</span>${isAuto?'<span class="tag tag-purple">Auto</span>':''}</div>
+        </div>
+      </div>`;
+    });
+    document.getElementById('hosp-msgs').innerHTML = html + '</div>';
+  } catch(e) {
+    document.getElementById('hosp-msgs').innerHTML='<div class="err-msg">'+e.message+'</div>';
+  }
+}
+
+async function loadReservations() {
+  document.getElementById('hosp-res').innerHTML='<div class="loading"><div class="spinner"></div> Loading...</div>';
+  try {
+    const rows = await sheetFetch('Reservations', 20);
+    log('Reservations: '+rows.length);
+    sheetData.reservations = rows;
+    const ci = rows.filter(r=>isToday(r[5])).length;
+    const co = rows.filter(r=>isToday(r[6])).length;
+    document.getElementById('h-res').textContent = rows.length;
+    document.getElementById('h-ci').textContent = ci;
+    document.getElementById('h-ci-sub').textContent = co+' check-outs today';
+    if(!rows.length) { document.getElementById('hosp-res').innerHTML='<div class="empty-msg">No reservations yet.</div>'; return; }
+    let html='<div style="padding:8px 10px;display:flex;flex-direction:column;gap:3px;">';
+    rows.forEach(r => {
+      const [ts, event, guest, prop, platform, ci2, co2, nights, total, status] = r;
+      html+=`<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--r);background:var(--bg2);">
+        <div style="font-size:11px;color:var(--text2);min-width:110px;">${fmtDate(ci2)} → ${fmtDate(co2)}</div>
+        <div style="flex:1;min-width:0;"><div style="font-size:12px;font-weight:500;">${guest||'—'}</div>${prop&&prop!=='—'?`<div style="font-size:10px;color:var(--text2);">${prop}</div>`:''}</div>
+        ${nights&&nights!=='—'?`<span style="font-size:10px;color:var(--text3);">${nights}n</span>`:''}
+        ${platform&&platform!=='—'?`<span class="tag tag-blue">${platform}</span>`:''}
+        ${isToday(ci2)?`<span class="tag tag-green">Check-in</span>`:''}
+        ${isToday(co2)?`<span class="tag tag-amber">Check-out</span>`:''}
+      </div>`;
+    });
+    document.getElementById('hosp-res').innerHTML = html+'</div>';
+  } catch(e) {
+    document.getElementById('hosp-res').innerHTML='<div class="err-msg">'+e.message+'</div>';
+  }
+}
+
+// ── Google Voice data ─────────────────────────────────────
+const VOICE_DATA = [
+  {participants:'Tamie — Crystal Beach Cleaner (group)',time:'2:30 PM',preview:'Sent image (clean photo). 1773 Redfish guest left blue down jacket — Tamie has it. Awaiting photo + shipping address. Also needs: Glade plug-in refills (vanilla caramel, 24/house) + oven liners all 3 CB properties.',unread:true,flag:'urgent',flagLabel:'Action needed',type:'vendor'},
+  {participants:'Furnished Finder — (866) 734-0007',time:'11:21 AM',preview:'New booking request from shelaine711. Login to Furnished Finder to review tenant lead — no response yet.',unread:true,flag:'urgent',flagLabel:'New lead',type:'guest'},
+  {participants:'Pat Walsh group thread',time:'Mon',preview:'Pat Walsh: V can you please change the wifi password at 626 EN house in the hospitable check-in message to: HomeAwayFromHome',unread:false,flag:'task',flagLabel:'Needs Victoria',type:'team'},
+  {participants:'Handyman Mike — Abilene group',time:'Mon',preview:'Priority Bookkeeping: Mockingbird property offboarding — owners decided to sell, last guest departs April 11. Pool gasket needs replacing. Pickleball lines need repainting.',unread:false,flag:'alert',flagLabel:'Property offboarding Apr 11',type:'vendor'},
+  {participants:'Group — (325) 668-9019',time:'Mon',preview:'(325) 668-9019: Yes sir! Thank you',unread:true,flag:null,type:'guest'},
+  {participants:'Group — (325) 280-2482',time:'Sun',preview:'(325) 280-2482: No problem. Will order from Walmart.',unread:false,flag:null,type:'guest'},
+  {participants:'Mike Costello, Pat Walsh +1',time:'Sun',preview:"Mike Costello: That's probably what happened but let me confirm. I don't specifically remember a booking getting cancelled.",unread:false,flag:null,type:'team'},
+  {participants:'Bladez Lawn Care & Maintenance',time:'Thu',preview:'Bladez Lawn Care: Great!',unread:false,flag:null,type:'vendor'},
+  {participants:'Priority Bookkeeping',time:'Mar 22',preview:'Rountree and 1773 RF guests asking for late checkouts — no one checking in this afternoon, is this okay?',unread:false,flag:'task',flagLabel:'Decision needed',type:'team'},
+  {participants:'Elite Diamond Group KW Synergy',time:'Mar 20',preview:'Pat Walsh: Sounds good. Can do.',unread:true,flag:null,type:'team'},
+  {participants:'Amir — (229) 205-8604',time:'Mar 19',preview:'Mike Costello: Good morning Amir. Still got a couple homes blocked off for you. Any questions before you get to Abilene?',unread:false,flag:null,type:'guest'},
+  {participants:'Ari — (972) 804-0987 (construction co.)',time:'Jan 28',preview:'Interested in touring Abilene property for long-term stay for construction techs. Wants to schedule a call + site visit.',unread:false,flag:'task',flagLabel:'Long-term lead',type:'guest'},
+];
+
+const VOICE_DETAIL = {
+  'Tamie — Crystal Beach Cleaner (group)': `
+    <strong>Full thread summary — March 31</strong><br><br>
+    <strong>Mon 4:04 PM</strong> — Tamie: "And your house is clean doing laundry on site"<br>
+    <strong>Mon 4:06 PM</strong> — Tamie: "Invoices are sent"<br>
+    <strong>Mon 4:06 PM</strong> — Priority Bookkeeping: "Yes ma'am. I will pay them tomorrow!"<br><br>
+    <strong>Tue 8:16 AM</strong> — You: "Good morning Tamie! 1773 Redfish last guest says they may have left their down jacket at the house. Did you see this?"<br>
+    <strong>Tue 8:31 AM</strong> — Tamie: "If it's blue and it looks like a blanket yes I don't know what it was I just wanted to put it in a dirty clothes so I'll have to wait till I go wash today"<br>
+    <strong>Tue 8:36 AM</strong> — You: "Alright. Please take a picture when you can. They want it shipped"<br>
+    <strong>Tue 8:37 AM</strong> — Tamie: "Ok. It'll be later on today we put it in the laundry bag"<br>
+    <strong>Tue 8:47 AM</strong> — Tamie: "We need to order glaze plug in refills for all three houses I've been buying them but we need to order some for each house"<br>
+    <strong>Tue 8:49 AM</strong> — Tamie: "I've been getting the vanilla caramel twist ones and they really smell good I would get 24 per house an oven liners"<br>
+    <strong>Tue 2:30 PM</strong> — Tamie: [Image sent]<br><br>
+    <hr style="border:none;border-top:0.5px solid var(--border);margin:10px 0">
+    <strong style="color:var(--red-text)">Action items detected:</strong><br>
+    • Get photo from Tamie of blue jacket → arrange shipping to guest<br>
+    • Order Glade vanilla caramel twist plug-in refills × 24 per house (3 houses = 72 total) + oven liners<br>
+    • Check image sent at 2:30 PM — confirm clean
+  `,
+  'Handyman Mike — Abilene group': `
+    <strong>Full thread summary — recent activity</strong><br><br>
+    <strong>Mar 23</strong> — Mike C: "Thanks Mike. You're the man. We'll inform the guests"<br>
+    <strong>Mar 24</strong> — Handyman Mike: "Pool is full...I have one gasket i will need to replace but it's cool and ready for brave people"<br>
+    <strong>Mar 24</strong> — Handyman Mike: "They were out warming up with a game of pickle ball...I'm planning on repainting the lines soon"<br>
+    <strong>Mar 26</strong> — Handyman Mike: "Someone please call me about 626 en 22nd guest tonight"<br>
+    <strong>Mar 26</strong> — Handyman Mike: "Guest wants the wifi password... Phill sent it... Thanks"<br>
+    <strong>Mar 26</strong> — Handyman Mike: "The new guests are happy and everything is in place...polite group with the USO."<br><br>
+    <strong>Mon 9:00 AM</strong> — Priority Bookkeeping: "Good morning, Mike. Just a heads up that we will no longer be managing the Mockingbird property after April 11 (when most recent guest departs). The owners decided to sell."<br><br>
+    <hr style="border:none;border-top:0.5px solid var(--border);margin:10px 0">
+    <strong style="color:var(--amber-text)">Action items detected:</strong><br>
+    • Schedule pool gasket replacement with Handyman Mike<br>
+    • Schedule pickleball line repainting<br>
+    • Plan Mockingbird wind-down before April 11 — remove from PriceLabs, notify cleaners
+  `,
+};
+
+function loadVoice() {
+  voiceData = VOICE_DATA;
+  const unread = voiceData.filter(m=>m.unread).length;
+  document.getElementById('badge-voice').textContent = unread||'0';
+  document.getElementById('ov-gv').textContent = unread;
+  document.getElementById('ov-gv-sub').textContent = voiceData.length+' threads total';
+}
+
+let voiceFilter = 'all';
+function setVoiceFilter(el, f) {
+  document.querySelectorAll('#voice-chips .chip').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  voiceFilter = f;
+  renderVoiceFull();
+}
+
+function renderVoiceFull() {
+  const el = document.getElementById('voice-full-feed');
+  let filtered = voiceData;
+  if(voiceFilter==='unread') filtered = voiceData.filter(m=>m.unread);
+  else if(voiceFilter==='urgent') filtered = voiceData.filter(m=>m.flag==='urgent'||m.flag==='alert');
+  else if(voiceFilter!=='all') filtered = voiceData.filter(m=>m.type===voiceFilter);
+
+  let html='';
+  filtered.forEach((m,i) => {
+    const initial = m.participants.replace(/[^a-zA-Z(]/,'').charAt(0).toUpperCase()||'G';
+    const avCls = m.type==='team'?'av-amber':m.type==='vendor'?'av-green':'av-blue';
+    const flagHtml = m.flag==='urgent'?`<span class="tag tag-red">${m.flagLabel}</span>`:
+                     m.flag==='alert'?`<span class="tag tag-amber">${m.flagLabel}</span>`:
+                     m.flag==='task'?`<span class="tag tag-purple">${m.flagLabel}</span>`:'';
+    html+=`<div class="feed-item ${m.unread?'is-unread':''}" onclick="showVoiceDetail(${i})">
+      <div class="av ${avCls}">${initial}${m.unread?'<div class="unread-pip"></div>':''}</div>
+      <div class="feed-body">
+        <div><span class="feed-name">${m.participants}</span><span class="feed-time">${m.time}</span></div>
+        <div class="feed-text">${m.preview.substring(0,140)}</div>
+        <div class="feed-tags">
+          <span class="tag">Google Voice</span>
+          ${m.unread?'<span class="tag tag-red">Unread</span>':''}
+          ${flagHtml}
+          <span class="tag">${m.type}</span>
+        </div>
+      </div>
+    </div>`;
+  });
+  el.innerHTML = html || '<div class="empty-msg">No threads match this filter.</div>';
+
+  // overview GV feed — urgent/unread only
+  const urgentFeed = voiceData.filter(m=>m.unread||m.flag==='urgent'||m.flag==='alert').slice(0,5);
+  let ov='';
+  urgentFeed.forEach((m,i) => {
+    const initial=m.participants.replace(/[^a-zA-Z(]/,'').charAt(0).toUpperCase()||'G';
+    const avCls=m.type==='team'?'av-amber':m.type==='vendor'?'av-green':'av-blue';
+    const flagHtml=m.flag==='urgent'?`<span class="tag tag-red">${m.flagLabel}</span>`:m.flag==='alert'?`<span class="tag tag-amber">${m.flagLabel}</span>`:m.flag==='task'?`<span class="tag tag-purple">${m.flagLabel}</span>`:'';
+    ov+=`<div class="feed-item ${m.unread?'is-unread':''}">
+      <div class="av ${avCls}">${initial}${m.unread?'<div class="unread-pip"></div>':''}</div>
+      <div class="feed-body">
+        <div><span class="feed-name">${m.participants}</span><span class="feed-time">${m.time}</span></div>
+        <div class="feed-text">${m.preview.substring(0,120)}</div>
+        <div class="feed-tags">${m.unread?'<span class="tag tag-red">Unread</span>':''} ${flagHtml}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('ov-gv-feed').innerHTML = `<div class="feed" style="max-height:340px;overflow-y:auto;">${ov||'<div class="empty-msg">No urgent items.</div>'}</div>`;
+}
+
+function showVoiceDetail(idx) {
+  const m = voiceData[idx];
+  if(!m) return;
+  const detail = VOICE_DETAIL[m.participants] || `<strong>${m.participants}</strong><br><br>${m.preview}<br><br><span style="color:var(--text3);font-size:11px;">Full thread detail not available for this thread. Click into Google Voice to view.</span>`;
+  document.getElementById('voice-detail').innerHTML = detail;
+}
+
+// ── PriceLabs ─────────────────────────────────────────────
+const PL = [
+  {name:'958 Meynig Dr',market:'Crystal Beach',br:3,base:160,max:220,occ7:43,occ30:60,occ60:47,revYTD:10188,adrNext:291},
+  {name:'2609 Rountree',market:'Abilene',br:5,base:214,max:304,occ7:86,occ30:97,occ60:97,revYTD:21493,adrNext:235},
+  {name:'3042 Delaware',market:'Abilene',br:3,base:194,max:275,occ7:71,occ30:57,occ60:65,revYTD:15924,adrNext:214},
+  {name:'1733 N Mockingbird',market:'Abilene',br:3,base:184,max:210,occ7:100,occ30:100,occ60:100,revYTD:14393,adrNext:188,note:'Offboarding Apr 11'},
+  {name:'1773 Redfish Ln',market:'Crystal Beach',br:4,base:214,max:260,occ7:57,occ30:27,occ60:20,revYTD:5436,adrNext:355,note:'Fwd bookings low'},
+  {name:'1785 Redfish Ln',market:'Crystal Beach',br:2,base:154,max:175,occ7:43,occ30:33,occ60:37,revYTD:3462,adrNext:183},
+  {name:'2130 Russell Ave',market:'Abilene',br:3,base:194,max:255,occ7:71,occ30:17,occ60:57,revYTD:13862,adrNext:171},
+  {name:'523 Ridgewood Ave',market:'Gainesville GA',br:2,base:144,max:205,occ7:43,occ30:30,occ60:40,revYTD:3358,adrNext:179},
+  {name:'170 Williamsburg Ct',market:'Highlands NC',br:3,base:209,max:365,occ7:86,occ30:30,occ60:28,revYTD:1743,adrNext:238},
+  {name:'520 Ridgewood Ave',market:'Gainesville GA',br:2,base:149,max:170,occ7:29,occ30:13,occ60:7,revYTD:0,adrNext:0,note:'$0 rev — investigate'},
+  {name:'157 Browning',market:'Abilene',br:3,base:174,max:245,occ7:86,occ30:97,occ60:98,revYTD:3797,adrNext:179},
+  {name:'626 E North 22nd',market:'Abilene',br:4,base:185,max:410,occ7:43,occ30:17,occ60:57,revYTD:1440,adrNext:224,note:'Low occ — new listing'},
+  {name:'2130½ Russell Ave',market:'Abilene',br:1,base:104,max:155,occ7:100,occ30:87,occ60:82,revYTD:36496,adrNext:96},
+];
+
+function occBar(pct) {
+  const color = pct>=70?'#1D9E75':pct>=40?'#EF9F27':'#E24B4A';
+  return `<div class="occ-cell"><div class="occ-bar-wrap"><div class="occ-bar-fill" style="width:${pct}%;background:${color}"></div></div>${pct}%</div>`;
+}
+function sortPL(key) {
+  if(plSortKey===key) plSortDir*=-1; else { plSortKey=key; plSortDir=-1; }
+  renderPL();
+}
+function renderPL() {
+  const sorted = [...PL].sort((a,b)=>{
+    const av=a[plSortKey]??'', bv=b[plSortKey]??'';
+    return typeof av==='number'?(av-bv)*plSortDir:String(av).localeCompare(String(bv))*plSortDir;
+  });
+  document.getElementById('pl-tbody').innerHTML = sorted.map(p=>`<tr>
+    <td>
+      <div class="pl-prop-name">${p.name}${p.note?`<span class="pl-flag ${p.note.includes('Offboard')?'tag-red tag':'tag-amber tag'}">${p.note}</span>`:''}</div>
+      <div class="pl-market">${p.market}</div>
+    </td>
+    <td>${p.br}</td>
+    <td>$${p.base}</td>
+    <td>$${p.max}</td>
+    <td>${occBar(p.occ7)}</td>
+    <td>${occBar(p.occ30)}</td>
+    <td>${occBar(p.occ60)}</td>
+    <td>${fmt$(p.revYTD)}</td>
+    <td>${p.adrNext?'$'+p.adrNext:'—'}</td>
+  </tr>`).join('');
+}
+
+// ── To-Do ────────────────────────────────────────────────
+function initTodos() {
+  todos = [
+    {id:1,text:'🚨 Mockingbird offboarding — owners selling, last guest Apr 11. Plan wind-down.',assign:'p',prio:'high',due:'This week',done:false,source:'GV'},
+    {id:2,text:'Furnished Finder lead from shelaine711 — new booking request, unreviewed. Check FF dashboard.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:3,text:'1773 Redfish lost item — guest left blue down jacket. Tamie has it. Get photo + arrange shipping.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:4,text:'Order Glade plug-in refills (vanilla caramel twist, 24/house × 3 CB properties) + oven liners.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:5,text:'Check Tamie 2:30 PM photo — confirm clean house.',assign:'m',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:6,text:'Change WiFi password at 626 EN house in Hospitable check-in message → HomeAwayFromHome',assign:'v',prio:'high',due:'Today',done:false,source:'GV'},
+    {id:7,text:'Pool gasket needs replacing — Abilene property (coordinate with Handyman Mike)',assign:'m',prio:'med',due:'This week',done:false,source:'GV'},
+    {id:8,text:'Pickleball court lines need repainting — Handyman Mike flagged',assign:'m',prio:'low',due:'This week',done:false,source:'GV'},
+    {id:9,text:'Follow up with Ari (construction co.) — long-term Abilene stay inquiry, wants property tour',assign:'p',prio:'med',due:'This week',done:false,source:'GV'},
+    {id:10,text:'Review PriceLabs rate adjustments — especially 1773 Redfish (forward bookings dropping)',assign:'p',prio:'med',due:'Today',done:false,source:null},
+    {id:11,text:'Update listing calendars for owner holds — next 30 days',assign:'v',prio:'med',due:'This week',done:false,source:null},
+    {id:12,text:'Pull AirDNA comp report — Abilene Q2 pricing strategy',assign:'p',prio:'low',due:'This week',done:false,source:null},
+    {id:13,text:'Investigate 520 Ridgewood Ave (Gainesville) — $0 rev YTD, 7% occ 60N',assign:'p',prio:'med',due:'This week',done:false,source:'PL'},
+  ];
+  renderAllTodos(); updateBadgeTodo();
+}
+
+function renderAllTodos() {
+  const aFilter = document.getElementById('todo-filter-assign')?.value||'all';
+  const pFilter = document.getElementById('todo-filter-prio')?.value||'all';
+  let list = todos.filter(t=>{
+    if(aFilter!=='all'&&t.assign!==aFilter) return false;
+    if(pFilter!=='all'&&t.prio!==pFilter) return false;
+    return true;
+  });
+  const aLabel={v:'Victoria',m:'Michalia',p:'Pat / Mike'};
+  const aCls={v:'a-v',m:'a-m',p:'a-p'};
+  document.getElementById('todo-open-count').textContent = '· '+list.filter(t=>!t.done).length+' open, '+list.filter(t=>t.done).length+' done';
+  document.getElementById('todo-full-list').innerHTML = list.map(t=>`
+    <div class="todo-item ${t.done?'done-item':''}">
+      <div class="prio prio-${t.prio}"></div>
+      <div class="chk ${t.done?'done':''}" onclick="toggleTodo(${t.id})"></div>
+      <div class="todo-body">
+        <div class="todo-text ${t.done?'done':''}">${t.text}</div>
+        <div class="todo-foot">
+          <span class="assignee ${aCls[t.assign]}">${aLabel[t.assign]}</span>
+          <span class="due-tag">${t.due}</span>
+          ${t.source?`<span class="source-tag">${t.source}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  // by-member summary
+  const members = [{k:'m',n:'Michalia',cls:'a-m'},{k:'v',n:'Victoria',cls:'a-v'},{k:'p',n:'Pat / Mike',cls:'a-p'}];
+  document.getElementById('todo-by-member').innerHTML = members.map(m=>{
+    const open = todos.filter(t=>!t.done&&t.assign===m.k).length;
+    const done = todos.filter(t=>t.done&&t.assign===m.k).length;
+    return `<div style="display:flex;align-items:center;gap:10px;">
+      <span class="assignee ${m.cls}" style="font-size:12px;padding:3px 10px;">${m.n}</span>
+      <div style="flex:1;background:var(--bg2);border-radius:20px;height:6px;overflow:hidden;">
+        <div style="width:${done+open>0?Math.round(done/(done+open)*100):0}%;height:100%;background:var(--green);border-radius:20px;"></div>
+      </div>
+      <span style="font-size:11px;color:var(--text2);">${open} open</span>
+    </div>`;
+  }).join('');
+
+  updateBadgeTodo();
+  renderOverviewTodos();
+}
+
+function renderOverviewTodos() {
+  const topTodos = todos.filter(t=>!t.done&&t.prio==='high').slice(0,5);
+  const aLabel={v:'Victoria',m:'Michalia',p:'Pat / Mike'};
+  const aCls={v:'a-v',m:'a-m',p:'a-p'};
+  document.getElementById('ov-todo-preview').innerHTML = topTodos.map(t=>`
+    <div class="todo-item">
+      <div class="prio prio-${t.prio}"></div>
+      <div class="chk ${t.done?'done':''}" onclick="toggleTodo(${t.id})"></div>
+      <div class="todo-body">
+        <div class="todo-text">${t.text}</div>
+        <div class="todo-foot">
+          <span class="assignee ${aCls[t.assign]}">${aLabel[t.assign]}</span>
+          <span class="due-tag">${t.due}</span>
+          ${t.source?`<span class="source-tag">${t.source}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('') || '<div class="empty-msg" style="font-size:11px;">No high-priority tasks. Nice work!</div>';
+}
+
+function toggleTodo(id) {
+  const t = todos.find(t=>t.id===id);
+  if(t) { t.done=!t.done; renderAllTodos(); }
+}
+function updateBadgeTodo() {
+  const open = todos.filter(t=>!t.done).length;
+  document.getElementById('badge-todo').textContent = open;
+  document.getElementById('ov-tasks').textContent = open;
+  document.getElementById('ov-tasks-sub').textContent = todos.filter(t=>!t.done&&t.prio==='high').length+' high priority';
+}
+function addTask() {
+  const text = document.getElementById('t-text').value.trim();
+  if(!text) return;
+  todos.push({id:++nextTodoId,text,assign:document.getElementById('t-assign').value,prio:document.getElementById('t-prio').value,due:document.getElementById('t-due').value,done:false,source:null});
+  document.getElementById('t-text').value='';
+  closeModal('task-modal'); renderAllTodos();
+}
+
+// ── Quick copy ────────────────────────────────────────────
+function copyMsg(who) {
+  const name = who==='m'?'Michalia':'Victoria';
+  const tasks = todos.filter(t=>!t.done&&t.assign===who).map(t=>`• ${t.text} (${t.due})`).join('\n')||'• No tasks assigned';
+  navigator.clipboard.writeText(`Hi ${name} —\n\nPriorities for today:\n${tasks}\n\n— Mike`).then(()=>toast('📋','Copied','Message for '+name+' copied to clipboard'));
+}
+function copyEOD() {
+  const open = todos.filter(t=>!t.done).map(t=>`• [${t.assign.toUpperCase()}] ${t.text}`).join('\n')||'• None';
+  const gvU = voiceData.filter(m=>m.unread).map(m=>`• ${m.participants}: "${m.preview.substring(0,60)}..."`).join('\n')||'• None';
+  const text = `Pat —\n\nEOD ${now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}.\n\nGV UNREAD\n${gvU}\n\nOPEN TASKS\n${open}\n\n— Mike`;
+  navigator.clipboard.writeText(text).then(()=>toast('📋','Copied','EOD summary copied'));
+}
+
+// ── Team Chat ─────────────────────────────────────────────
+function loadChatHistory() {
+  try { chatMessages = JSON.parse(localStorage.getItem(LS_CHAT)||'{}'); }
+  catch(e) { chatMessages = {}; }
+}
+function saveChatHistory() {
+  try { localStorage.setItem(LS_CHAT, JSON.stringify(chatMessages)); } catch(e){}
+}
+function loginAs(name) {
+  chatUser = name;
+  const el = document.getElementById('chat-logged-in-as');
+  if(el) el.textContent = name ? 'Logged in as '+name : '';
+  if(name) {
+    document.getElementById('chat-not-logged').style.display='none';
+    document.getElementById('chat-messages').style.display='flex';
+    document.getElementById('chat-input-row').style.display='flex';
+    document.getElementById('chat-textarea').placeholder = `Message #${chatChannel} as ${name}...`;
+    // Add join message
+    addSystemMessage(`${name} joined #${chatChannel}`);
+    renderChat();
+  } else {
+    document.getElementById('chat-not-logged').style.display='flex';
+    document.getElementById('chat-messages').style.display='none';
+    document.getElementById('chat-input-row').style.display='none';
+  }
+}
+function setChannel(ch) {
+  chatChannel = ch;
+  document.querySelectorAll('.online-member[id^=ch-]').forEach(el=>el.classList.remove('active-channel'));
+  const el = document.getElementById('ch-'+ch);
+  if(el) el.classList.add('active-channel');
+  const titles = {team:'team-general',ops:'ops-daily',crystal:'crystal-beach',abilene:'abilene'};
+  const subs = {team:'CoHostTEXAS team · All members',ops:'Daily operations & logistics',crystal:'Crystal Beach properties',abilene:'Abilene properties'};
+  document.getElementById('chat-hd-title').textContent = '#'+(titles[ch]||ch);
+  document.getElementById('chat-hd-sub').textContent = subs[ch]||ch;
+  if(document.getElementById('chat-textarea'))
+    document.getElementById('chat-textarea').placeholder = `Message #${titles[ch]||ch}...`;
+  renderChat();
+}
+function addSystemMessage(text) {
+  if(!chatMessages[chatChannel]) chatMessages[chatChannel]=[];
+  chatMessages[chatChannel].push({type:'system',text,ts:Date.now()});
+  saveChatHistory();
+}
+function sendChat() {
+  if(!chatUser) { alert('Please select your name first.'); return; }
+  const ta = document.getElementById('chat-textarea');
+  const text = ta.value.trim();
+  if(!text) return;
+  if(!chatMessages[chatChannel]) chatMessages[chatChannel]=[];
+  const msg = {type:'msg',user:chatUser,text,ts:Date.now()};
+  chatMessages[chatChannel].push(msg);
+  saveChatHistory();
+  ta.value=''; ta.style.height='auto';
+  renderChat();
+  // Notify if not on chat tab
+  const chatTabActive = document.getElementById('tab-chat').classList.contains('active');
+  if(!chatTabActive) {
+    unreadChat++;
+    updateChatBadge();
+    toast('💬','New message in #'+chatChannel,`${chatUser}: ${text.substring(0,60)}`,()=>switchTab('chat',document.querySelector('[data-tab=chat]')));
+  }
+}
+function updateChatBadge() {
+  const badge = document.getElementById('badge-chat');
+  const ovChat = document.getElementById('ov-chat');
+  if(unreadChat>0) {
+    badge.textContent = unreadChat; badge.style.display='flex';
+    if(ovChat) { ovChat.textContent=unreadChat; document.getElementById('ov-chat-sub').textContent='Unread messages'; }
+  } else {
+    badge.style.display='none';
+    if(ovChat) { ovChat.textContent=chatMessages[chatChannel]?.length||'0'; document.getElementById('ov-chat-sub').textContent='Messages in #'+chatChannel; }
+  }
+}
+function renderChat() {
+  const el = document.getElementById('chat-messages');
+  if(!el||el.style.display==='none') return;
+  const msgs = chatMessages[chatChannel]||[];
+  if(!msgs.length) {
+    el.innerHTML='<div style="text-align:center;padding:40px;font-size:12px;color:var(--text3);">No messages yet. Start the conversation!</div>';
+    return;
+  }
+  let html='';
+  let lastDate='';
+  msgs.forEach(m => {
+    const d = new Date(m.ts).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    if(d!==lastDate) {
+      html+=`<div class="msg-date-divider"><span>${d}</span></div>`;
+      lastDate=d;
+    }
+    if(m.type==='system') {
+      html+=`<div style="text-align:center;font-size:10px;color:var(--text3);padding:4px 0;">${m.text}</div>`;
+      return;
+    }
+    const isOwn = m.user===chatUser;
+    const tc = TEAM_COLORS[m.user]||{bg:'var(--bg3)',text:'var(--text2)',initials:'??'};
+    const time = new Date(m.ts).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    html+=`<div class="msg-row ${isOwn?'own':''}">
+      <div class="msg-av" style="background:${tc.bg};color:${tc.text};">${tc.initials}</div>
+      <div class="msg-bubble-wrap">
+        ${!isOwn?`<div class="msg-meta">${m.user} · ${time}</div>`:''}
+        <div class="msg-bubble ${isOwn?'own':'them'}">${m.text.replace(/\n/g,'<br>')}</div>
+        ${isOwn?`<div class="msg-meta" style="text-align:right;margin-top:2px;">${time}</div>`:''}
+      </div>
+    </div>`;
+  });
+  el.innerHTML=html;
+  el.scrollTop=el.scrollHeight;
+  // update ov-chat count
+  document.getElementById('ov-chat').textContent = msgs.filter(m=>m.type==='msg').length;
+}
+
+// ── Demo mode loaders ──────────────────────────────────────
+function loadDemo() {
+  document.getElementById('h-msgs').textContent='—';
+  document.getElementById('h-res').textContent='—';
+  document.getElementById('h-ci').textContent='—';
+  document.getElementById('hosp-feed').innerHTML='<div class="empty-msg">Connect Google Sheets to see Hospitable feed.</div>';
+  document.getElementById('ov-hosp-feed').innerHTML='<div class="empty-msg">Connect Google Sheets.</div>';
+  document.getElementById('hosp-msgs').innerHTML='<div class="empty-msg">Connect Google Sheets.</div>';
+  document.getElementById('hosp-res').innerHTML='<div class="empty-msg">Connect Google Sheets.</div>';
+  document.getElementById('ov-hosp').textContent='—';
+  document.getElementById('ov-hosp-sub').textContent='Demo mode';
+  document.getElementById('badge-hosp').textContent='—';
+}
+
+// ── Overview update ────────────────────────────────────────
+function updateOverview() {
+  updateBadgeTodo();
+  updateChatBadge();
+}
+
+// ── Refresh all ────────────────────────────────────────────
+async function refreshAll() {
+  const btn = document.getElementById('refresh-btn');
+  if(btn) { btn.textContent='↻'; btn.style.opacity='.5'; }
+  cdSecs = cdTotal;
+  loadVoice(); renderVoiceFull();
+  if(!DEMO && SCRIPT_URL) {
+    await Promise.all([loadFeed(), loadMessages(), loadReservations()]);
+  }
+  updateOverview();
+  if(btn) setTimeout(()=>{ btn.textContent='↺'; btn.style.opacity='1'; }, 600);
+}
+
+// ── Boot ──────────────────────────────────────────────────
+initTodos();
+loadVoice();
+renderVoiceFull();
+renderPL();
+loadChatHistory();
+renderChat();
+updateOverview();
+
+if(SCRIPT_URL && !DEMO) refreshAll();
+</script>
+</body>
+</html>
